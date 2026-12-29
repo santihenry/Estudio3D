@@ -11,7 +11,7 @@ import { armarPecera } from './pecera.js';
 import { proyecto3mf, repartirEnCamas } from './exportar.js';
 import { armarZip, stl } from '../imagen/exportar.js';
 
-const CLAVE = 'ryhen.peine', CLAVE_LISTA = 'ryhen.peine.disenos', CLAVE_IMP = 'ryhen.impresora';
+const CLAVE = 'ryhen.peine', CLAVE_LISTA = 'ryhen.peine.disenos', CLAVE_IMP = 'ryhen.impresora', CLAVE_AVISOS = 'ryhen.peine.avisos-plegados';
 const MATERIALES = { petg: 'PETG', asa: 'ASA' };
 const $ = (s) => document.querySelector(s);
 const leer = (k, si) => { try { return JSON.parse(localStorage.getItem(k)) ?? si; } catch { return si; } };
@@ -145,8 +145,22 @@ function avisos() {
   return l;
 }
 
+// los avisos tapan parte de la vista: se pueden plegar y queda sólo el botón
+const btnAvisos = el('button', { type: 'button', className: 'ver-avisos' });
+let plegados = leer(CLAVE_AVISOS, false) === true;
+btnAvisos.onclick = () => { plegados = !plegados; escribir(CLAVE_AVISOS, plegados); verAvisos(); };
+function verAvisos() {
+  const n = $('#avisos').querySelectorAll('div:not(.fijo)').length;
+  $('#avisos').classList.toggle('plegado', plegados);
+  btnAvisos.textContent = plegados ? `⚠ Ver ${n} ${n === 1 ? 'aviso' : 'avisos'}` : 'Ocultar avisos';
+  btnAvisos.setAttribute('aria-expanded', !plegados);
+}
+
 function mostrarTexto() {
-  $('#avisos').replaceChildren(...avisos().map(([t, mal]) => el('div', { textContent: t, className: mal ? 'mal' : '' })));
+  const lista = avisos();
+  $('#avisos').replaceChildren(...(lista.length ? [btnAvisos] : []), ...lista.map(([t, mal]) => el('div', { textContent: t, className: mal ? 'mal' : '' })));
+  btnAvisos.classList.toggle('mal', lista.some(([, mal]) => mal));
+  verAvisos();
   const ok = !error;
   for (const b of ['#btn-3mf', '#btn-stl']) $(b).disabled = !ok || !actual.r.huecos;
   $('#btn-prueba').hidden = !conCanal(p);
@@ -305,7 +319,7 @@ async function miniatura() {
 
 /** Por si se aprieta el botón antes de que termine el último cálculo. */
 const alDia = () => { clearTimeout(espera); calcular(); return !error; };
-const conErrores = (f) => async () => { try { await f(); } catch (e) { $('#avisos').prepend(el('div', { className: 'mal', textContent: 'No se pudo exportar: ' + e.message })); } };
+const conErrores = (f) => async () => { try { await f(); } catch (e) { $('#avisos').prepend(el('div', { className: 'mal fijo', textContent: 'No se pudo exportar: ' + e.message })); } };
 
 $('#btn-3mf').onclick = conErrores(async () => {
   if (!alDia()) return;
@@ -337,7 +351,7 @@ $('#abrir').onchange = async (e) => {
     cambio(); encuadrarLuego();
   } catch (err) {
     mostrarTexto();
-    $('#avisos').prepend(el('div', { className: 'mal', textContent: 'No se pudo abrir: ' + err.message }));
+    $('#avisos').prepend(el('div', { className: 'mal fijo', textContent: 'No se pudo abrir: ' + err.message }));
   }
 };
 $('#btn-reset').onclick = () => {

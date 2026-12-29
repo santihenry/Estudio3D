@@ -16,7 +16,7 @@
 .modos button:last-child { border-radius: 0 6px 6px 0; }
 .modos button[aria-pressed=true] { background: var(--accion); border-color: var(--accion); color: var(--sobre-accion); font-weight: 600; }
 #avisos { top: 60px; }
-#avisos .mal { background: #56202a; color: #ffd3d6; }
+#avisos div.mal { background: #56202a; color: #ffd3d6; }
 .diseno .nombre { background: none; border: 0; padding: 0; text-align: left; }
 .diseno .nombre:hover { background: none !important; }
 #panel footer .ayuda { margin: 0; }
@@ -28,3 +28,8 @@
 }
 #abrir { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 @media (max-width: 640px) { #barra .acciones span { display: none; } #btn-reset::first-letter { text-transform: uppercase; } }
+/* Los avisos se pliegan; los errores al abrir o exportar (.fijo) se ven siempre */
+#avisos .ver-avisos { pointer-events: auto; font-size: 12px; padding: 4px 9px; margin-bottom: 5px; }
+#avisos.plegado .ver-avisos { background: #46340f; border-color: #8a6a24; color: #ffe2a3; }
+#avisos.plegado .ver-avisos.mal { background: #56202a; border-color: #a04655; color: #ffd3d6; }
+#avisos.plegado div:not(.fijo) { display: none; }
