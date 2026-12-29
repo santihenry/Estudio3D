@@ -93,3 +93,18 @@ input[type=checkbox] { width: 16px; height: 16px; flex: none; margin: 0; }
   .portada header img { width: 235px; height: 90px; }
   .portada h1 { font-size: 30px; }
 }
+
+/* ---- celular: logo y acciones en un renglón, y el menú abajo, que se desliza ---- */
+@media (max-width: 640px) {
+  #barra { gap: 4px 8px; padding: 6px 10px; }
+  #barra .marca img { width: 104px; height: 40px; }
+  #barra .acciones { order: 1; width: auto; margin-left: auto; gap: 5px; }
+  #barra .acciones :is(button, .boton) { padding: 6px 7px; font-size: 12px; }
+  #barra nav { order: 2; flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #barra nav::-webkit-scrollbar { display: none; }
+  #barra nav a { flex: none; padding: 8px 11px; }
+}
+/* con letra de menos de 16 px el iPhone hace zoom al tocar un campo */
+@media (pointer: coarse) {
+  #panel :is(select, input[type=number], input[type=text], input[type=search]) { font-size: 16px; }
+}

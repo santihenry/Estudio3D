@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import Module from '../../lib/manifold/manifold.js';
 import { crearVista, barraDeVista } from '../taller/vista.js';
 import { campoNombre, nombreLimpio } from '../nombre.js';
-import { CAMPOS, acostada, normalizar, separada } from './params.js';
+import { CAMPOS, aProyecto, acostada, deProyecto, normalizar, separada } from './params.js';
 import { PATRONES } from './patrones.js';
 import { acomodar, afinado, conCanal, crearTaller, lengua, medidas, nervios, partes, pideSoportes, sobreVidrio, tramos, util } from './peine.js';
 import { armarPecera } from './pecera.js';
@@ -322,6 +322,24 @@ $('#btn-stl').onclick = conErrores(async () => {
 });
 $('#btn-prueba').onclick = conErrores(async () => bajar(stl([acomodar(taller.prueba(p), p, 'canal')]), `prueba-calce-vidrio-${num(p.vidrio)}-holgura-${num(p.holgura, 2)}.stl`));
 $('#btn-png').onclick = conErrores(async () => bajar(await aBlob(foto()), nombre() + '.png'));
+$('#guardar').onclick = () => bajar(new Blob([aProyecto(p)], { type: 'application/json' }), nombre() + '.peine.json');
+$('#abrir').onchange = async (e) => {
+  const f = e.target.files[0];
+  e.target.value = '';   // para poder abrir dos veces el mismo
+  if (!f) return;
+  try {
+    const nuevo = deProyecto(await f.text());
+    // la impresora ya elegida en este navegador manda sobre la del archivo
+    let elegida = null;
+    try { elegida = localStorage.getItem(CLAVE_IMP); } catch { /* sin permiso */ }
+    if (impresoras[elegida]) nuevo.impresora = elegida;
+    p = nuevo;
+    cambio(); encuadrarLuego();
+  } catch (err) {
+    mostrarTexto();
+    $('#avisos').prepend(el('div', { className: 'mal', textContent: 'No se pudo abrir: ' + err.message }));
+  }
+};
 $('#btn-reset').onclick = () => {
   if (!confirm('¿Volver a las medidas de arranque? Los diseños guardados no se tocan.')) return;
   p = normalizar({ impresora: p.impresora, color: p.color });

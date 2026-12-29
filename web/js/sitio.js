@@ -59,6 +59,9 @@
       el("a", { className: "marca", href: "index.html", title: "Todas las herramientas" },
         [el("img", { src: "img/logo.svg", alt: "RYHEN 3D, inicio", width: 146, height: 56 })]),
       nav);
+    // en el celular el menú se desliza: que se vea la herramienta abierta
+    var abierta = nav.querySelector("[aria-current]");
+    if (abierta) nav.scrollLeft = abierta.offsetLeft - nav.offsetLeft - (nav.clientWidth - abierta.offsetWidth) / 2;
   }
 
   // Cada sección del panel recuerda si la dejaste abierta o cerrada

@@ -24,6 +24,13 @@ y entrar a `http://localhost:5173`. Conviene no cambiar el puerto: el
 navegador guarda los diseños por dirección, y con otro no aparecen los guardados.
 Necesita internet para bajar three.js y las tipografías.
 
+## Publicada
+
+Está en https://santihenry.github.io/Estudio3D/ (GitHub Pages, desde la raíz de
+`main`). El `index.html` de la raíz sólo lleva a `web/`. Los diseños se guardan en
+cada navegador: los de la compu no aparecen en el celular. Para pasarlos, Guardar proyecto y Abrir proyecto (ImageForge,
+Posavasos, Cuadros y Peines).
+
 ## Archivos
 
 ```

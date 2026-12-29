@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import Module from '../web/lib/manifold/manifold.js';
 import { crearTaller, medidas, tramos, acomodar, variantes, partes, pideSoportes, lengua, nervios, util } from '../web/js/peine/peine.js';
 import { PATRONES } from '../web/js/peine/patrones.js';
-import { normalizar } from '../web/js/peine/params.js';
+import { aProyecto, deProyecto, normalizar } from '../web/js/peine/params.js';
 import { repartirEnCamas } from '../web/js/peine/exportar.js';
 
 const wasm = await Module();
@@ -213,4 +213,11 @@ test('la prueba de calce tiene la luz pedida', () => {
   assert.ok(cerrada(r));
   const ys = new Set(); for (let i = 1; i < r.vert.length; i += 3) ys.add(+r.vert[i].toFixed(3));
   assert.ok(ys.has(4.25) && ys.has(-4.25));
+});
+
+test('un proyecto guardado se abre igual, y lo que no es de Peines se rechaza', () => {
+  const p = normalizar({ largo: 359, patron: 'panal', montaje: 'ele', pestana: 10, nombre: 'Cliente ñandú' });
+  assert.deepEqual(deProyecto(aProyecto(p)), p);
+  assert.equal(deProyecto('{"app":"peines","ajustes":{"largo":99999}}').largo, 1500);
+  for (const malo of ['hola', '{}', 'null', '{"app":"posavasos","imagen":"x"}', '{"app":"peines"}']) assert.throws(() => deProyecto(malo));
 });

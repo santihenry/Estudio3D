@@ -26,3 +26,5 @@
   .barra-vista { left: auto; right: 12px; top: 130px; flex-flow: column; }
   #avisos { top: 46px; left: 8px; font-size: 12px; }
 }
+#abrir { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+@media (max-width: 640px) { #barra .acciones span { display: none; } }

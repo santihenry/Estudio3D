@@ -97,3 +97,14 @@ export function normalizar(crudo) {
   if (!/^#[0-9a-f]{6}$/i.test(p.color)) p.color = DEFECTO.color;
   return p;
 }
+
+/** El archivo de proyecto: los ajustes, con una marca para reconocerlo. */
+export const aProyecto = (p) => JSON.stringify({ app: 'peines', version: 1, ajustes: p }, null, 1);
+
+/** Los ajustes de un archivo de proyecto. Si no es de Peines, avisa y no devuelve nada. */
+export function deProyecto(texto) {
+  let d;
+  try { d = JSON.parse(texto); } catch { throw new Error('el archivo no es un proyecto guardado desde acá.'); }
+  if (d?.app !== 'peines' || !d.ajustes || typeof d.ajustes !== 'object') throw new Error('no es un proyecto de Peines.');
+  return normalizar(d.ajustes);
+}
