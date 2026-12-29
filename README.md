@@ -14,8 +14,8 @@ build, sin cuentas, y todo se procesa en el navegador.
 | `vectorizar.html` | Limpia una imagen y la pasa a SVG de formas rellenas, o a PNG en alta | Hecha acá |
 | `peines.html` | Rejilla a medida para el rebosadero de una pecera, en U, en L o plana | Hecha acá |
 
-Cust3D quedó reemplazado por este proyecto, y su historial está en su repo de GitHub.
-Lo de Hueforge es una **copia**: el original sigue en su carpeta.
+Cust3D y Hueforge quedaron reemplazados por este proyecto. El historial de Cust3D está
+en su repo de GitHub; Hueforge no tenía git.
 
 ## Cómo levantarla
 
