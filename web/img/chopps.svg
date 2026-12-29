@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+<!-- Imagen provisoria de la portada -->
+<rect width="800" height="500" fill="#24364b"/>
+<g stroke="#0a1420" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="none">
+<path d="M485 165h55a40 40 0 0 1 40 40v110a40 40 0 0 1-40 40h-50" stroke-width="44"/>
+<path d="M485 165h55a40 40 0 0 1 40 40v110a40 40 0 0 1-40 40h-50" stroke="#ffffff" stroke-width="28"/>
+<path d="M290 95L302 410Q395 440 488 410L500 95Z" fill="#ffffff"/>
+<path d="M293.400 185Q395 215 496.600 185L494 255Q395 285 296 255Z" fill="#0fa3dc"/>
+<path d="M299 330Q395 360 491 330L488 410Q395 440 302 410Z" fill="#c9d6e3"/>
+<ellipse cx="395" cy="95" rx="105" ry="27" fill="#c9d6e3"/>
+</g>
+</svg>

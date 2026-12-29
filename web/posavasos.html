@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Posavasos · RYHEN 3D</title>
+<link rel="icon" href="img/icono.svg">
+<link rel="stylesheet" href="css/sitio.css">
+<link rel="stylesheet" href="css/imagen.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+} }
+</script>
+</head>
+<body class="herramienta">
+<header id="barra">
+  <div class="acciones">
+    <label class="boton">Abrir proyecto<input type="file" id="abrir" accept=".json" class="oculto"></label>
+    <button id="guardar" type="button" disabled>Guardar proyecto</button>
+  </div>
+</header>
+<script src="js/sitio.js"></script>
+<main>
+  <section id="pantalla" data-modo="2d" aria-label="Vista previa">
+    <div class="vista-barra">
+      <div class="segmentos" role="group" aria-label="Modo de vista">
+        <button type="button" data-modo="original">Original</button><button type="button" data-modo="2d">Simulación</button><button type="button" data-modo="3d">3D</button>
+      </div>
+      <label class="boton">Cambiar imagen<input type="file" id="archivo" accept="image/*" class="oculto"></label>
+    </div>
+    <div class="escenario">
+      <canvas id="lienzo"></canvas>
+      <div id="caja3d"></div>
+      <div id="vacio">
+        <h1>Convertí una imagen en un posavasos de colores</h1>
+        <p>Arrastrala acá, pegala con Ctrl + V o elegila de tu computadora. No se sube a ningún lado.</p>
+        <div><label class="boton primario" for="archivo">Elegir imagen</label><button type="button" id="ejemplo">Probar con un ejemplo</button></div>
+      </div>
+    </div>
+    <div class="vista-pie">
+      <span></span>
+      <label class="solo3d">Exagerar altura <input type="range" id="exagerar" min="1" max="10" value="1"><output id="exagerar-v">×1</output></label>
+    </div>
+    <dl id="datos"></dl>
+  </section>
+
+  <aside id="panel" aria-label="Ajustes">
+    <details open>
+      <summary>Colores <span id="bobinas"></span></summary>
+      <label>Colores del dibujo
+        <select data-p="n" data-num><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>10</option><option>12</option></select></label>
+      <div class="linea"><label class="tilde"><input type="checkbox" data-p="soloMios"> Usar sólo los que tengo</label><button type="button" class="enlace" id="mis">Mis filamentos</button></div>
+      <ol id="colores"></ol>
+      <p class="nota">Tocá un color para cambiarle el filamento. Si dos usan el mismo, comparten bobina. El relieve levanta ese color sobre el resto.</p>
+    </details>
+    <details open>
+      <summary>Aro y texto</summary>
+      <div class="dupla">
+        <label>Ancho del aro (mm) <input type="number" data-p="aro" min="0" max="20" step="0.5"></label>
+        <label>Alto extra (mm) <input type="number" data-p="aroAlto" min="0" max="3" step="0.2"></label>
+      </div>
+      <label>Texto de arriba <input type="text" data-p="textoArriba" maxlength="60"></label>
+      <label>Texto de abajo <input type="text" data-p="textoAbajo" maxlength="60"></label>
+      <div class="dupla">
+        <label>Letra <select data-p="fuente"><option value="Arial">Arial</option><option value="Arial Black">Arial Black</option><option value="Verdana">Verdana</option><option value="Impact">Impact</option><option value="Georgia">Georgia</option></select></label>
+        <label>Tamaño (mm) <input type="number" data-p="textoAlto" min="2" max="16" step="0.5"></label>
+      </div>
+      <div class="dupla" id="fijos"></div>
+    </details>
+    <details>
+      <summary>Encuadre e imagen</summary>
+      <label class="des">Zoom <output></output><input type="range" data-p="zoom" data-u="×" min="0.6" max="3" step="0.01"></label>
+      <label class="des">Posición horizontal <output></output><input type="range" data-p="x" data-u=" %" min="0" max="100"></label>
+      <label class="des">Posición vertical <output></output><input type="range" data-p="y" data-u=" %" min="0" max="100"></label>
+      <label class="des">Brillo <output></output><input type="range" data-p="brillo" min="-100" max="100"></label>
+      <label class="des">Contraste <output></output><input type="range" data-p="contraste" min="-80" max="100"></label>
+      <label class="des">Saturación <output></output><input type="range" data-p="saturacion" min="-100" max="100"></label>
+      <label>Relleno de zonas transparentes <input type="color" data-p="fondoHex"></label>
+    </details>
+    <details>
+      <summary>Medidas e impresión</summary>
+      <div class="dupla">
+        <label>Diámetro (mm) <input type="number" data-p="diametro" min="40" max="180" step="1"></label>
+        <label><span class="eje z">Z</span> Espesor (mm) <input type="number" data-p="grosor" min="1.2" max="8" step="0.2"></label>
+      </div>
+      <div class="dupla">
+        <label>Espesor del dibujo (mm) <input type="number" data-p="arte" min="0.2" max="3" step="0.2"></label>
+        <label>Altura de capa <select data-p="h" data-num><option value="0.2">0,20 mm</option><option value="0.16">0,16 mm</option><option value="0.12">0,12 mm</option><option value="0.08">0,08 mm</option></select></label>
+      </div>
+      <p class="nota">Cada capa del dibujo cambia de color varias veces. Menos espesor es menos purga; con 0,6 mm la base no se transparenta.</p>
+      <label>Impresora <select data-p="impresora" id="impresora"></select></label>
+      <div class="dupla">
+        <label>Resolución <select data-p="celda" data-num><option value="0.3">Borrador · 0,3 mm</option><option value="0.15">Normal · 0,15 mm</option><option value="0.1">Alta · 0,1 mm</option></select></label>
+        <label>Detalle mínimo (mm) <input type="number" data-p="detalle" min="0" max="3" step="0.1"></label>
+      </div>
+    </details>
+    <footer>
+      <div id="alertas"></div>
+      <button type="button" id="exportar" class="primario" disabled>Exportar 3MF para Bambu Studio</button>
+      <button type="button" id="exportar-stl" disabled>STL por color</button>
+      <p class="nota">El PLA se ablanda con tazas muy calientes: para uso con bebidas calientes conviene PETG.</p>
+    </footer>
+  </aside>
+</main>
+<script type="module" src="js/imagen/posavasos.js"></script>
+</body>
+</html>

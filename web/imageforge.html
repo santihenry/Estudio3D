@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImageForge · RYHEN 3D</title>
+<link rel="icon" href="img/icono.svg">
+<link rel="stylesheet" href="css/sitio.css">
+<link rel="stylesheet" href="css/imagen.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+} }
+</script>
+</head>
+<body class="herramienta">
+<header id="barra">
+  <div class="acciones">
+    <label class="boton">Abrir proyecto<input type="file" id="abrir" accept=".json" class="oculto"></label>
+    <button id="guardar" type="button" disabled>Guardar proyecto</button>
+  </div>
+</header>
+<script src="js/sitio.js"></script>
+<main>
+  <section id="pantalla" data-modo="2d" aria-label="Vista previa">
+    <div class="vista-barra">
+      <div class="segmentos" role="group" aria-label="Modo de vista">
+        <button type="button" data-modo="original">Original</button><button type="button" data-modo="2d">Simulación</button><button type="button" data-modo="3d">3D</button>
+      </div>
+      <label class="boton">Cambiar imagen<input type="file" id="archivo" accept="image/*" class="oculto"></label>
+    </div>
+    <div class="escenario">
+      <canvas id="lienzo"></canvas>
+      <div id="caja3d"></div>
+      <div id="vacio">
+        <h1>Convertí una imagen en un relieve de color</h1>
+        <p>Arrastrala acá, pegala con Ctrl + V o elegila de tu computadora. No se sube a ningún lado.</p>
+        <div><label class="boton primario" for="archivo">Elegir imagen</label><button type="button" id="ejemplo">Probar con un ejemplo</button></div>
+      </div>
+    </div>
+    <div class="vista-pie">
+      <label>Capas impresas <input type="range" id="capas" min="0" max="1" value="1"><output id="capas-v"></output></label>
+      <label class="solo3d">Exagerar altura <input type="range" id="exagerar" min="1" max="10" value="3"><output id="exagerar-v">×3</output></label>
+    </div>
+    <dl id="datos"></dl>
+  </section>
+
+  <aside id="panel" aria-label="Ajustes">
+    <details open>
+      <summary>Filamentos <span id="total-capas"></span></summary>
+      <div class="linea"><label class="tilde"><input type="checkbox" data-p="soloMios"> Usar sólo los que tengo</label><button type="button" class="enlace" id="mis">Mis filamentos</button></div>
+      <button type="button" id="separar" class="ancho">Separar frente y fondo</button>
+      <div id="partes" hidden>
+        <div class="segmentos pestanas" role="group" aria-label="Qué parte se colorea"><button type="button" data-parte="frente">Frente</button><button type="button" data-parte="fondo">Fondo</button></div>
+        <div class="linea"><button type="button" class="enlace" id="editar-separacion">Editar la selección</button><button type="button" class="enlace" id="unir">Volver a unir</button></div>
+      </div>
+      <div class="segmentos pestanas" role="group" aria-label="Cómo elegir los colores"><button type="button" data-pestana="paletas">Paletas</button><button type="button" data-pestana="propia">Personalizada</button></div>
+      <div id="p-paletas">
+        <ul id="paletas"></ul>
+        <p class="nota" id="nota-paletas"></p>
+      </div>
+      <div id="p-propia">
+      <div class="dupla">
+        <label>Cantidad de colores
+          <select data-p="nColores" data-num><option value="0">Automática (2 a 8)</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+        <label>Tope de capas de color <input type="number" data-p="maxCapas" min="4" max="40" step="1"></label>
+      </div>
+      <div class="pila"><div id="testigo" aria-hidden="true"></div><ol id="pila" reversed></ol></div>
+      <div class="botones"><button type="button" id="agregar">Agregar filamento</button><button type="button" id="ajustar" title="Mantiene los filamentos y el orden, y busca la mejor cantidad de capas">Ajustar capas</button><button type="button" id="recalcular">Elegir colores de nuevo</button></div>
+      <form class="linea" id="guardar-paleta"><input type="text" id="nombre-paleta" maxlength="30" placeholder="Nombre de la paleta" aria-label="Nombre de la paleta"><button>Guardar paleta</button></form>
+      </div>
+      <label>Cómo pinta
+        <select data-p="modo"><option value="color">Por color: lo más parecido a la imagen</option><option value="luz">Por luz: de oscuro a claro</option></select></label>
+      <label class="tilde" id="f-invertir"><input type="checkbox" data-p="invertir"> Invertir luces y sombras</label>
+      <label>Mezcla de colores
+        <select data-p="mezcla"><option value="nitido">Nítida, sin tramado</option><option value="ligero">Tramado ligero</option><option value="estandar">Tramado completo</option></select></label>
+      <p class="nota" id="nota-mezcla">El tramado usa puntos de 0,6 mm. Suaviza degradados, pero pierde detalle fino y texto.</p>
+    </details>
+    <details open>
+      <summary>Tamaño y forma</summary>
+      <div class="dupla">
+        <label><span class="eje x">X</span> Ancho (mm) <input type="number" data-p="ancho" min="20" max="340" step="1"></label>
+        <label><span class="eje y">Y</span> Alto (mm) <input type="number" data-p="alto" min="20" max="340" step="1"></label>
+      </div>
+      <label class="tilde"><input type="checkbox" data-p="proporcion"> Mantener la proporción de la imagen</label>
+      <div class="dupla">
+        <label>Forma <select data-p="forma"><option value="rect">Rectángulo</option><option value="redondeado">Esquinas redondeadas</option><option value="circulo">Círculo</option><option value="hexagono">Hexágono</option></select></label>
+        <label id="f-radio">Radio (mm) <input type="number" data-p="radio" min="1" max="80" step="1"></label>
+      </div>
+      <div class="dupla">
+        <label>Marco (mm) <input type="number" data-p="marco" min="0" max="30" step="0.5"></label>
+        <label id="f-marco">Color del marco <select data-p="marcoFil" data-num id="marcoFil"></select></label>
+      </div>
+    </details>
+    <details>
+      <summary>Imagen</summary>
+      <label class="des">Zoom <output></output><input type="range" data-p="zoom" data-u="×" min="1" max="4" step="0.05"></label>
+      <label class="des">Posición horizontal <output></output><input type="range" data-p="x" data-u=" %" min="0" max="100"></label>
+      <label class="des">Posición vertical <output></output><input type="range" data-p="y" data-u=" %" min="0" max="100"></label>
+      <label class="des">Brillo <output></output><input type="range" data-p="brillo" min="-100" max="100"></label>
+      <label class="des">Contraste <output></output><input type="range" data-p="contraste" min="-80" max="100"></label>
+      <label class="des">Saturación <output></output><input type="range" data-p="saturacion" min="-100" max="100"></label>
+      <div class="dupla">
+        <label>Zonas transparentes <select data-p="transparente"><option value="recortar">Recortar la silueta</option><option value="rellenar">Rellenar de un color</option></select></label>
+        <label id="f-fondo">Color de relleno <input type="color" data-p="fondoHex"></label>
+      </div>
+      <label class="tilde"><input type="checkbox" data-p="quitarFondo"> Quitar el fondo liso y recortar la silueta</label>
+      <label class="des" id="f-tolerancia">Tolerancia <output></output><input type="range" data-p="tolerancia" min="2" max="40"></label>
+    </details>
+    <details>
+      <summary>Impresión</summary>
+      <label>Impresora <select data-p="impresora" id="impresora"></select></label>
+      <div class="dupla">
+        <label><span class="eje z">Z</span> Base (mm) <input type="number" data-p="base" min="0.4" max="6" step="0.1"></label>
+        <label>Altura de capa <select data-p="h" data-num><option value="0.08">0,08 mm</option><option value="0.12">0,12 mm</option><option value="0.16">0,16 mm</option><option value="0.2">0,20 mm</option></select></label>
+      </div>
+      <p class="nota" id="nota-base"></p>
+      <div class="dupla">
+        <label>Resolución <select data-p="celda" data-num><option value="0.4">Borrador · 0,4 mm</option><option value="0.25">Normal · 0,25 mm</option><option value="0.16">Alta · 0,16 mm</option></select></label>
+        <label>Detalle mínimo (mm) <input type="number" data-p="detalle" min="0" max="3" step="0.1"></label>
+      </div>
+      <p class="nota">Las manchas más chicas que el detalle mínimo se funden con lo que tienen al lado.</p>
+    </details>
+    <footer>
+      <div id="alertas"></div>
+      <button type="button" id="exportar" class="primario" disabled>Exportar 3MF para Bambu Studio</button>
+      <button type="button" id="exportar-stl" disabled>STL + guía de cambios</button>
+      <p class="nota">Los colores son una estimación. Hacé una prueba chica antes de la pieza final.</p>
+    </footer>
+  </aside>
+</main>
+<script type="module" src="js/imagen/imageforge.js"></script>
+</body>
+</html>

@@ -1,0 +1,387 @@
+[
+{
+"id": "10100",
+"tipo": "PLA Basic",
+"nombre": "Blanco jade",
+"en": "Jade White",
+"hex": "#FFFFFF"
+},
+{
+"id": "10101",
+"tipo": "PLA Basic",
+"nombre": "Negro",
+"en": "Black",
+"hex": "#000000"
+},
+{
+"id": "10102",
+"tipo": "PLA Basic",
+"nombre": "Plateado",
+"en": "Silver",
+"hex": "#A6A9AA"
+},
+{
+"id": "10103",
+"tipo": "PLA Basic",
+"nombre": "Gris",
+"en": "Gray",
+"hex": "#8E9089"
+},
+{
+"id": "10104",
+"tipo": "PLA Basic",
+"nombre": "Gris claro",
+"en": "Light Gray",
+"hex": "#D1D3D5"
+},
+{
+"id": "10105",
+"tipo": "PLA Basic",
+"nombre": "Gris oscuro",
+"en": "Dark Gray",
+"hex": "#545454"
+},
+{
+"id": "10200",
+"tipo": "PLA Basic",
+"nombre": "Rojo",
+"en": "Red",
+"hex": "#C12E1F"
+},
+{
+"id": "10201",
+"tipo": "PLA Basic",
+"nombre": "Beis",
+"en": "Beige",
+"hex": "#F7E6DE"
+},
+{
+"id": "10202",
+"tipo": "PLA Basic",
+"nombre": "Magenta",
+"en": "Magenta",
+"hex": "#EC008C"
+},
+{
+"id": "10203",
+"tipo": "PLA Basic",
+"nombre": "Rosa",
+"en": "Pink",
+"hex": "#F55A74"
+},
+{
+"id": "10204",
+"tipo": "PLA Basic",
+"nombre": "Rosa fucsia",
+"en": "Hot Pink",
+"hex": "#F5547C"
+},
+{
+"id": "10205",
+"tipo": "PLA Basic",
+"nombre": "Rojo granate",
+"en": "Maroon Red",
+"hex": "#9D2235"
+},
+{
+"id": "10300",
+"tipo": "PLA Basic",
+"nombre": "Naranja",
+"en": "Orange",
+"hex": "#FF6A13"
+},
+{
+"id": "10301",
+"tipo": "PLA Basic",
+"nombre": "Naranja calabaza",
+"en": "Pumpkin Orange",
+"hex": "#FF9016"
+},
+{
+"id": "10400",
+"tipo": "PLA Basic",
+"nombre": "Amarillo",
+"en": "Yellow",
+"hex": "#F4EE2A"
+},
+{
+"id": "10401",
+"tipo": "PLA Basic",
+"nombre": "Dorado",
+"en": "Gold",
+"hex": "#E4BD68"
+},
+{
+"id": "10402",
+"tipo": "PLA Basic",
+"nombre": "Amarillo girasol",
+"en": "Sunflower Yellow",
+"hex": "#FEC600"
+},
+{
+"id": "10501",
+"tipo": "PLA Basic",
+"nombre": "Verde bambú",
+"en": "Bambu Green",
+"hex": "#00AE42"
+},
+{
+"id": "10502",
+"tipo": "PLA Basic",
+"nombre": "Verde muérdago",
+"en": "Mistletoe Green",
+"hex": "#3F8E43"
+},
+{
+"id": "10503",
+"tipo": "PLA Basic",
+"nombre": "Verde brillante",
+"en": "Bright Green",
+"hex": "#BECF00"
+},
+{
+"id": "10601",
+"tipo": "PLA Basic",
+"nombre": "Azul",
+"en": "Blue",
+"hex": "#0A2989"
+},
+{
+"id": "10602",
+"tipo": "PLA Basic",
+"nombre": "Gris azulado",
+"en": "Blue Gray",
+"hex": "#5B6579"
+},
+{
+"id": "10603",
+"tipo": "PLA Basic",
+"nombre": "Cian",
+"en": "Cyan",
+"hex": "#0086D6"
+},
+{
+"id": "10604",
+"tipo": "PLA Basic",
+"nombre": "Azul cobalto",
+"en": "Cobalt Blue",
+"hex": "#0056B8"
+},
+{
+"id": "10605",
+"tipo": "PLA Basic",
+"nombre": "Turquesa",
+"en": "Turquoise",
+"hex": "#00B1B7"
+},
+{
+"id": "10700",
+"tipo": "PLA Basic",
+"nombre": "Púrpura",
+"en": "Purple",
+"hex": "#5E43B7"
+},
+{
+"id": "10701",
+"tipo": "PLA Basic",
+"nombre": "Púrpura índigo",
+"en": "Indigo Purple",
+"hex": "#482960"
+},
+{
+"id": "10800",
+"tipo": "PLA Basic",
+"nombre": "Marrón",
+"en": "Brown",
+"hex": "#9D432C"
+},
+{
+"id": "10801",
+"tipo": "PLA Basic",
+"nombre": "Bronce",
+"en": "Bronze",
+"hex": "#847D48"
+},
+{
+"id": "10802",
+"tipo": "PLA Basic",
+"nombre": "Marrón cacao",
+"en": "Cocoa Brown",
+"hex": "#6F5034"
+},
+{
+"id": "11100",
+"tipo": "PLA Matte",
+"nombre": "Blanco marfil",
+"en": "Ivory White",
+"hex": "#FFFFFF"
+},
+{
+"id": "11101",
+"tipo": "PLA Matte",
+"nombre": "Carbón",
+"en": "Charcoal",
+"hex": "#000000"
+},
+{
+"id": "11102",
+"tipo": "PLA Matte",
+"nombre": "Gris ceniza",
+"en": "Ash Gray",
+"hex": "#9B9EA0"
+},
+{
+"id": "11103",
+"tipo": "PLA Matte",
+"nombre": "Blanco hueso",
+"en": "Bone White",
+"hex": "#CBC6B8"
+},
+{
+"id": "11104",
+"tipo": "PLA Matte",
+"nombre": "Gris nardo",
+"en": "Nardo Gray",
+"hex": "#757575"
+},
+{
+"id": "11200",
+"tipo": "PLA Matte",
+"nombre": "Rojo escarlata",
+"en": "Scarlet Red",
+"hex": "#DE4343"
+},
+{
+"id": "11201",
+"tipo": "PLA Matte",
+"nombre": "Rosa sakura",
+"en": "Sakura Pink",
+"hex": "#E8AFCF"
+},
+{
+"id": "11202",
+"tipo": "PLA Matte",
+"nombre": "Rojo oscuro",
+"en": "Dark Red",
+"hex": "#BB3D43"
+},
+{
+"id": "11203",
+"tipo": "PLA Matte",
+"nombre": "Terracota",
+"en": "Terracotta",
+"hex": "#B15533"
+},
+{
+"id": "11204",
+"tipo": "PLA Matte",
+"nombre": "Ciruela",
+"en": "Plum",
+"hex": "#950051"
+},
+{
+"id": "11300",
+"tipo": "PLA Matte",
+"nombre": "Naranja Mandarina",
+"en": "Mandarin Orange",
+"hex": "#F99963"
+},
+{
+"id": "11400",
+"tipo": "PLA Matte",
+"nombre": "Amarillo limón",
+"en": "Lemon Yellow",
+"hex": "#F7D959"
+},
+{
+"id": "11401",
+"tipo": "PLA Matte",
+"nombre": "Arena del desierto",
+"en": "Desert Tan",
+"hex": "#E8DBB7"
+},
+{
+"id": "11500",
+"tipo": "PLA Matte",
+"nombre": "Verde hierba",
+"en": "Grass Green",
+"hex": "#61C680"
+},
+{
+"id": "11501",
+"tipo": "PLA Matte",
+"nombre": "Verde oscuro",
+"en": "Dark Green",
+"hex": "#68724D"
+},
+{
+"id": "11502",
+"tipo": "PLA Matte",
+"nombre": "Verde manzana",
+"en": "Apple Green",
+"hex": "#C2E189"
+},
+{
+"id": "11600",
+"tipo": "PLA Matte",
+"nombre": "Azul marino",
+"en": "Marine Blue",
+"hex": "#0078BF"
+},
+{
+"id": "11601",
+"tipo": "PLA Matte",
+"nombre": "Azul hielo",
+"en": "Ice Blue",
+"hex": "#A3D8E1"
+},
+{
+"id": "11602",
+"tipo": "PLA Matte",
+"nombre": "Azul oscuro",
+"en": "Dark Blue",
+"hex": "#042F56"
+},
+{
+"id": "11603",
+"tipo": "PLA Matte",
+"nombre": "Azul cielo",
+"en": "Sky Blue",
+"hex": "#56B7E6"
+},
+{
+"id": "11700",
+"tipo": "PLA Matte",
+"nombre": "Púrpura lila",
+"en": "Lilac Purple",
+"hex": "#AE96D4"
+},
+{
+"id": "11800",
+"tipo": "PLA Matte",
+"nombre": "Marrón Latte",
+"en": "Latte Brown",
+"hex": "#D3B7A7"
+},
+{
+"id": "11801",
+"tipo": "PLA Matte",
+"nombre": "Marrón oscuro",
+"en": "Dark Brown",
+"hex": "#7D6556"
+},
+{
+"id": "11802",
+"tipo": "PLA Matte",
+"nombre": "Chocolate oscuro",
+"en": "Dark Chocolate",
+"hex": "#4D3324"
+},
+{
+"id": "11803",
+"tipo": "PLA Matte",
+"nombre": "Caramelo",
+"en": "Caramel",
+"hex": "#AE835B"
+}
+]

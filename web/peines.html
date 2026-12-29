@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peines · RYHEN 3D</title>
+<link rel="icon" href="img/icono.svg">
+<link rel="stylesheet" href="css/sitio.css">
+<link rel="stylesheet" href="css/taller.css">
+<link rel="stylesheet" href="css/peine.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+} }
+</script>
+</head>
+<body class="herramienta">
+<header id="barra">
+  <div class="acciones">
+    <button id="btn-png" type="button">Captura PNG</button>
+    <button id="btn-reset" type="button">Empezar de cero</button>
+  </div>
+</header>
+<script src="js/sitio.js"></script>
+
+<main id="app">
+  <section id="lienzo" aria-label="Vista 3D">
+    <div class="modos" role="group" aria-label="Qué se muestra">
+      <button type="button" data-modo="pecera">En la pecera</button><button type="button" data-modo="cama">En la cama</button>
+    </div>
+    <div id="avisos" role="status"></div>
+    <div id="info"></div>
+    <div id="cargando">Cargando…</div>
+  </section>
+
+  <aside id="panel" aria-label="Ajustes">
+    <div class="intro">
+      <h1>Peines para rebosadero</h1>
+      <p class="sub">Rejillas a medida para pecera o sump.</p>
+    </div>
+    <details open><summary>Medidas</summary><div data-campos="medidas"></div></details>
+    <details open><summary>Calce en el vidrio</summary><div data-campos="calce"></div></details>
+    <details open><summary>Rejilla <span id="patron-nombre"></span></summary>
+      <div class="patrones" id="patrones"></div>
+      <div data-campos="rejilla"></div>
+    </details>
+    <details><summary>Marco</summary><div data-campos="marco"></div></details>
+    <details><summary>Impresión</summary>
+      <label class="campo"><span>Impresora</span><select id="impresora"></select></label>
+      <div class="dos">
+        <label class="campo"><span>Material</span><select id="material"></select></label>
+        <label class="campo"><span>Color</span><input type="color" id="color"></label>
+      </div>
+      <div data-campos="impresion"></div>
+    </details>
+    <details><summary>Mis diseños <span id="cuantos"></span></summary>
+      <div class="fila-presets"><input type="text" id="diseno-nombre" maxlength="60" placeholder="Nombre del diseño" aria-label="Nombre del diseño"><button type="button" id="btn-guardar">Guardar</button></div>
+      <div id="biblioteca"></div>
+    </details>
+    <footer>
+      <button id="btn-3mf" type="button" class="primario">Descargar 3MF para Bambu Studio</button>
+      <div class="botones par">
+        <button id="btn-stl" type="button">STL</button>
+        <button id="btn-prueba" type="button">Prueba de calce</button>
+      </div>
+      <p class="ayuda" id="nota-pie"></p>
+    </footer>
+  </aside>
+</main>
+<script type="module" src="js/peine/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parches · RYHEN 3D</title>
+<link rel="icon" href="img/icono.svg">
+<link rel="stylesheet" href="css/sitio.css">
+<link rel="stylesheet" href="css/taller.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body class="herramienta">
+<header id="barra">
+  <div class="acciones">
+    <button id="btn-png" type="button">Captura PNG</button>
+    <button id="btn-reset" type="button">Empezar de cero</button>
+  </div>
+</header>
+<script src="js/sitio.js"></script>
+
+<main id="app">
+
+  <section id="lienzo" aria-label="Vista 3D">
+    <div id="avisos"></div>
+    <div id="info"></div>
+    <div id="cargando">Cargando…</div>
+  </section>
+
+  <aside id="panel" aria-label="Ajustes">
+    <div class="intro">
+      <h1>Generador de parches</h1>
+      <p class="sub">Escribí el texto y elegí la forma de la base.</p>
+    </div>
+    <details open>
+      <summary>Renglones</summary>
+      <div id="renglones"></div>
+      <div class="botones">
+        <button id="btn-renglon" class="chico">+ Agregar renglón</button>
+        <button id="btn-fuente" class="chico">Subir tipografía</button>
+        <input type="file" id="archivo-fuente" accept=".ttf,.otf,font/ttf,font/otf" hidden>
+      </div>
+      <p class="ayuda">Podés subir cualquier <code>.ttf</code> o
+        <code>.otf</code>: queda guardada en este navegador.</p>
+    </details>
+    <details open>
+      <summary>Colores</summary>
+      <div class="dos">
+      <label class="campo">
+        <span>Base</span>
+        <input type="color" id="color-base">
+      </label>
+      <label class="campo">
+        <span>Texto</span>
+        <input type="color" id="color-texto">
+      </label>
+      </div>
+      <p class="ayuda">El del texto es el general: en cada renglón podés elegir otro.</p>
+    </details>
+    <div id="controles"></div>
+    <details>
+      <summary>Impresora</summary>
+      <label class="campo">
+        <span>Impresora del 3MF</span>
+        <select id="impresora"></select>
+      </label>
+    </details>
+    <footer>
+      <button id="btn-3mf" type="button" class="primario">Descargar 3MF para Bambu Studio</button>
+      <div class="botones par">
+        <button id="btn-zip" type="button">STL por color</button>
+        <button id="btn-stl" type="button">STL de una pieza</button>
+      </div>
+      <button id="btn-probar" type="button">Probar en un chopp</button>
+      <p class="ayuda" style="margin:0">El 3MF ya trae un filamento para la base y uno por cada color de texto.</p>
+    </footer>
+  </aside>
+
+</main>
+
+<script src="js/taller/arranque.js"></script>
+
+<script type="module" src="js/taller/parche-app.js"></script>
+</body>
+</html>

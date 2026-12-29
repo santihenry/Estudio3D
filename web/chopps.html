@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chopps · RYHEN 3D</title>
+<link rel="icon" href="img/icono.svg">
+<link rel="stylesheet" href="css/sitio.css">
+<link rel="stylesheet" href="css/taller.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body class="herramienta">
+<header id="barra">
+  <div class="acciones">
+    <button id="btn-deshacer" type="button" title="Ctrl + Z" disabled>Deshacer</button>
+    <button id="btn-rehacer" type="button" title="Ctrl + Y" disabled>Rehacer</button>
+    <button id="btn-reset" type="button">Empezar de cero</button>
+  </div>
+</header>
+<script src="js/sitio.js"></script>
+
+<main id="app">
+
+  <section id="lienzo" aria-label="Vista 3D">
+    <div id="avisos"></div>
+    <div id="info"></div>
+    <div id="cargando">Cargando…</div>
+  </section>
+
+  <aside id="panel" aria-label="Ajustes">
+    <div class="intro">
+      <h1>Generador de chopps</h1>
+      <p class="sub">Elegí un modelo y una paleta para empezar, y después cambiá lo que quieras.</p>
+      <div class="fila-presets">
+        <select id="modelo" aria-label="Modelo" title="Reparto de bandas y patrón"></select>
+        <button id="btn-modelo" type="button">Usar modelo</button>
+      </div>
+      <div class="fila-presets">
+        <select id="paleta" aria-label="Paleta" title="Los cuatro colores"></select>
+        <button id="btn-paleta" type="button">Usar paleta</button>
+      </div>
+    </div>
+    <details open>
+      <summary>Colores</summary>
+      <div id="colores"></div>
+    </details>
+    <details>
+      <summary>Bandas</summary>
+      <p class="ayuda">De abajo hacia arriba. El alto es en milímetros y define el
+        alto total del vaso.</p>
+      <div id="bandas"></div>
+      <button id="btn-agregar-banda" class="chico">+ Agregar banda</button>
+    </details>
+    <details>
+      <summary>Escudos y texto</summary>
+      <p class="ayuda">Arrastralos sobre el vaso para moverlos. Escudos, logos y texto en relieve. El SVG tiene que ser
+        de contornos rellenos; si el escudo es un trazo, convertilo a curvas
+        antes.</p>
+      <div id="calcas"></div>
+      <div class="botones">
+        <button id="btn-calca-texto" class="chico">+ Texto</button>
+        <button id="btn-calca-svg" class="chico">+ SVG</button>
+        <input type="file" id="archivo-svg" accept=".svg,image/svg+xml" hidden>
+      </div>
+    </details>
+    <details id="seccion-parche">
+      <summary>Probar un parche</summary>
+      <p class="ayuda">Muestra sobre el chopp el último parche que hiciste en
+        <a href="parches.html">Parches</a>, en su tamaño real. Es sólo para ver
+        cómo queda: no sale en las descargas.</p>
+      <label class="campo-check"><input type="checkbox" id="parche-ver"> Ver el parche</label>
+      <p class="ayuda" id="parche-nota" role="status"></p>
+      <div id="parche-ajustes" hidden>
+        <label class="campo"><span>Posición alrededor <em id="val-parche-angulo"></em></span>
+          <input type="range" id="parche-angulo" min="0" max="360" step="1"></label>
+        <label class="campo"><span>Altura <em id="val-parche-z"></em></span>
+          <input type="range" id="parche-z" min="0" max="280" step="1"></label>
+        <label class="campo"><span>Cómo va puesto</span>
+          <select id="parche-modo"><option value="doblado">Doblado, siguiendo la curva</option><option value="plano">Plano y rígido</option></select></label>
+        <p class="ayuda">También podés arrastrarlo sobre el chopp.</p>
+      </div>
+    </details>
+    <div id="controles"></div>
+    <details>
+      <summary>Ver por dentro</summary>
+      <label class="campo-check">
+        <input type="checkbox" id="ver-corte"> Ver en corte
+      </label>
+      <label class="campo-check">
+        <input type="checkbox" id="ver-cavidad"> Ver la cavidad <kbd>N</kbd>
+      </label>
+      <p class="ayuda">El corte parte el vaso al medio para que midas el
+        espesor de la pared contra el hueco del vaso de acero.</p>
+    </details>
+    <details>
+      <summary>Mis diseños</summary>
+      <div class="fila-presets">
+        <input type="text" id="nombre-diseno" placeholder="Nombre del diseño">
+        <button id="btn-guardar-diseno" class="chico">Guardar</button>
+      </div>
+      <div id="biblioteca"></div>
+      <div class="botones">
+        <button id="btn-catalogo-mis">Catálogo de mis diseños</button>
+      </div>
+      <div class="botones">
+        <button id="btn-guardar" type="button">Guardar preset</button>
+        <button id="btn-cargar" type="button">Cargar preset</button>
+        <input type="file" id="archivo" accept="application/json" hidden>
+      </div>
+      <p class="ayuda">Lo que hacés queda guardado solo en este navegador. El preset es un archivo para llevarlo a otra computadora o a Blender.</p>
+    </details>
+    <details>
+      <summary>Otras salidas y calidad</summary>
+      <label class="campo">
+        <span>Impresora del 3MF</span>
+        <select id="impresora"></select>
+      </label>
+      <label class="campo">
+        <span>Calidad de export <em id="val-muestrasExport"></em></span>
+        <input type="range" id="muestrasExport" min="4" max="12" step="1">
+      </label>
+      <div class="botones">
+        <button id="btn-stl-negativo" type="button">STL del negativo</button>
+        <button id="btn-link" type="button">Copiar link</button>
+      </div>
+      <div class="botones">
+        <button id="btn-instructivo" type="button">Solo el instructivo de color (PDF)</button>
+      </div>
+      <p class="ayuda" id="nota-export"></p>
+      <label class="campo">
+        <span>Fondo de la captura</span>
+        <select id="fondo-png">
+          <option value="oscuro">Como se ve</option>
+          <option value="claro">Claro</option>
+          <option value="transparente">Transparente</option>
+        </select>
+      </label>
+      <div class="botones">
+        <button id="btn-png" type="button">Captura PNG</button>
+        <button id="btn-catalogo" type="button">Hoja de catálogo</button>
+      </div>
+    </details>
+    <footer>
+      <label class="campo-check con-guia" title="Un PDF con la capa exacta de cada cambio de color">
+        <input type="checkbox" id="con-instructivo" checked>
+        <span>Con el STL, bajar el instructivo de color
+          <small id="nota-instructivo"></small></span>
+      </label>
+      <button id="btn-3mf" type="button" class="primario">Descargar 3MF para Bambu Studio</button>
+      <div class="botones par">
+        <button id="btn-zip" type="button">STL por color</button>
+        <button id="btn-stl" type="button">STL de una pieza</button>
+      </div>
+    </footer>
+  </aside>
+
+</main>
+
+<script src="js/taller/arranque.js"></script>
+
+<script type="module" src="js/taller/main.js"></script>
+</body>
+</html>

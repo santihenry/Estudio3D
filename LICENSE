@@ -1,0 +1,27 @@
+Copyright (c) 2026 Ryhen. Todos los derechos reservados.
+
+Este repositorio y todo su contenido (código fuente, modelos 3D, presets,
+imágenes, documentación y diseños) son propiedad de Ryhen.
+
+No se concede ninguna licencia, expresa ni implícita. Sin autorización previa
+y por escrito del titular no está permitido:
+
+  - usar, ejecutar, copiar, modificar o crear obras derivadas;
+  - distribuir, publicar, sublicenciar, alquilar o vender;
+  - fabricar, imprimir en 3D o comercializar productos a partir de este
+    contenido o de los archivos que genera.
+
+Que el contenido esté accesible o a la vista no implica permiso de uso.
+
+Los componentes de terceros (por ejemplo Manifold, incluido en web/lib/manifold,
+Three.js, opentype.js, clipper-lib, Transformers.js, SlimSAM y las tipografías)
+conservan sus propias licencias y quedan fuera de este aviso.
+
+EL CONTENIDO SE ENTREGA "TAL CUAL", SIN GARANTÍAS DE NINGÚN TIPO. EL TITULAR NO
+RESPONDE POR DAÑOS DERIVADOS DE SU USO.
+
+------------------------------------------------------------------------------
+
+Copyright (c) 2026 Ryhen. All rights reserved. No license is granted. No part
+of this repository may be used, copied, modified, distributed, sold or used to
+manufacture products without prior written permission from the copyright holder.

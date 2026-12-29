@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vectorizar · RYHEN 3D</title>
+<link rel="icon" href="img/icono.svg">
+<link rel="stylesheet" href="css/sitio.css">
+<link rel="stylesheet" href="css/imagen.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+} }
+</script>
+</head>
+<body class="herramienta">
+<header id="barra"></header>
+<script src="js/sitio.js"></script>
+<main>
+  <section id="pantalla" data-modo="comparar" aria-label="Vista previa">
+    <div class="vista-barra">
+      <div class="segmentos" role="group" aria-label="Qué se ve">
+        <button type="button" data-modo="comparar">Comparar</button><button type="button" data-modo="original">Original</button><button type="button" data-modo="mejorada">Mejorada</button><button type="button" data-modo="vector">Vector</button>
+      </div>
+      <label class="boton">Cambiar imagen<input type="file" id="archivo" accept="image/*" class="oculto"></label>
+    </div>
+    <div class="escenario">
+      <div id="mesa">
+        <div id="hoja"><img id="ver-vector" alt="Resultado vectorizado"><canvas id="ver-mejorada"></canvas><canvas id="ver-original"></canvas></div>
+        <span class="rotulo a">Original</span><span class="rotulo b">Vector</span>
+        <div id="cortina" role="slider" tabindex="0" aria-label="Comparar original y vector" aria-valuemin="0" aria-valuemax="100"></div>
+      </div>
+      <div id="vacio">
+        <h1>Convertí una imagen en un SVG nítido</h1>
+        <p>Sirve con logos chicos, borrosos o con ruido de JPG. Arrastrala acá, pegala con Ctrl + V o elegila. No se sube a ningún lado.</p>
+        <div><label class="boton primario" for="archivo">Elegir imagen</label><button type="button" id="ejemplo">Probar con un ejemplo</button></div>
+      </div>
+    </div>
+    <div class="vista-pie">
+      <div id="zoom"><button type="button" id="menos" aria-label="Alejar">−</button><output id="zoom-v"></output><button type="button" id="mas" aria-label="Acercar">+</button><button type="button" id="entera">Ver entera</button></div>
+    </div>
+    <dl id="datos"></dl>
+  </section>
+
+  <aside id="panel" aria-label="Ajustes">
+    <details open>
+      <summary>Colores <span id="cuantos"></span></summary>
+      <div class="dupla">
+        <label>Tipo <select data-p="modo"><option value="colores">Varios colores</option><option value="uno">Un solo color</option></select></label>
+        <label data-si="colores">Cantidad <select data-p="n" data-num><option value="0">Automática</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>10</option><option>12</option><option>16</option></select></label>
+      </div>
+      <label class="des" data-si="uno">Cuánto toma como dibujo <output></output><input type="range" data-p="corte" data-u=" %" min="0" max="100"></label>
+      <label class="tilde" data-si="uno"><input type="checkbox" data-p="invertir"> El dibujo es la parte clara</label>
+      <ol id="tonos"></ol>
+      <button type="button" class="enlace" id="deshacer" hidden>Volver a los colores detectados</button>
+      <p class="nota" data-si="colores">Tocá un color para cambiarlo. Si dos deberían ser el mismo, juntalos.</p>
+    </details>
+    <details open>
+      <summary>Fondo</summary>
+      <label class="tilde" data-si="colores"><input type="checkbox" data-p="fondo"> Quitar el fondo</label>
+      <label class="tilde" data-si="colores"><input type="checkbox" data-p="huecos"> También adentro del dibujo</label>
+      <label class="tilde"><input type="checkbox" data-p="recortar"> Recortar los márgenes vacíos</label>
+    </details>
+    <details open>
+      <summary>Limpieza y bordes</summary>
+      <label class="des">Quitar ruido <output></output><input type="range" data-p="ruido" data-u=" %" min="0" max="100" step="5"></label>
+      <label class="des">Suavizar bordes <output></output><input type="range" data-p="suave" data-u=" %" min="0" max="100" step="5"></label>
+      <label class="des">Borrar puntitos <output></output><input type="range" data-p="mota" min="0" max="40"></label>
+      <label class="tilde"><input type="checkbox" data-p="niveles"> Corregir imagen lavada u oscura</label>
+      <p class="nota">Si se pierden letras chicas, bajá “Suavizar bordes” y “Borrar puntitos”.</p>
+    </details>
+    <details>
+      <summary>Resolución y medida</summary>
+      <div class="dupla">
+        <label>Resolución de trabajo <select data-p="lado" data-num><option value="1200">Rápida</option><option value="2000">Alta</option><option value="3200">Máxima</option></select></label>
+        <label>Ancho del SVG (mm) <input type="number" data-p="ancho" min="5" max="1000" step="1"></label>
+      </div>
+      <label class="des">Nitidez de la mejorada <output></output><input type="range" data-p="nitidez" data-u=" %" min="0" max="100" step="5"></label>
+    </details>
+    <details>
+      <summary>Pieza 3D</summary>
+      <div class="dupla">
+        <label><span class="eje z">Z</span> Alto del dibujo (mm) <input type="number" data-p="alto" min="0.2" max="20" step="0.2"></label>
+        <label><span class="eje z">Z</span> Alto de la base (mm) <input type="number" data-p="base" min="0" max="20" step="0.2"></label>
+      </div>
+      <div class="dupla">
+        <label>Borde de la base (mm) <input type="number" data-p="borde" min="0" max="20" step="0.5"></label>
+        <label>Color de la base <input type="color" data-p="baseHex"></label>
+      </div>
+      <label>Impresora <select id="impresora"></select></label>
+      <p class="nota">Es para el 3MF. Con la base en 0 sale sólo el dibujo, y las partes que no se tocan quedan sueltas.</p>
+    </details>
+    <footer>
+      <div id="alertas"></div>
+      <button type="button" id="svg" class="primario" disabled>Descargar SVG</button>
+      <button type="button" id="tresmf" disabled>3MF para Bambu Studio</button>
+      <div class="botones">
+        <button type="button" id="png-vector" disabled title="El vector pasado a imagen, 4096 px del lado más largo">PNG del vector</button>
+        <button type="button" id="png-mejorada" disabled title="La imagen limpia y agrandada, con todos sus tonos">PNG mejorada</button>
+      </div>
+      <p class="nota">El SVG sirve en Chopps, “Escudos y texto”. El PNG, en las demás.</p>
+    </footer>
+  </aside>
+</main>
+<script type="module" src="js/imagen/vectorizar.js"></script>
+</body>
+</html>

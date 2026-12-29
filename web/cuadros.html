@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuadros · RYHEN 3D</title>
+<link rel="icon" href="img/icono.svg">
+<link rel="stylesheet" href="css/sitio.css">
+<link rel="stylesheet" href="css/imagen.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+} }
+</script>
+</head>
+<body class="herramienta">
+<header id="barra">
+  <div class="acciones">
+    <label class="boton">Abrir proyecto<input type="file" id="abrir" accept=".json" class="oculto"></label>
+    <button id="guardar" type="button" disabled>Guardar proyecto</button>
+  </div>
+</header>
+<script src="js/sitio.js"></script>
+<main>
+  <section id="pantalla" data-modo="2d" aria-label="Vista previa">
+    <div class="vista-barra">
+      <div class="segmentos" role="group" aria-label="Modo de vista">
+        <button type="button" data-modo="original">Original</button><button type="button" data-modo="2d">Simulación</button><button type="button" data-modo="3d">3D</button>
+      </div>
+      <label class="boton">Cambiar imagen<input type="file" id="archivo" accept="image/*" class="oculto"></label>
+    </div>
+    <div class="escenario">
+      <canvas id="lienzo"></canvas>
+      <div id="caja3d"></div>
+      <div id="vacio">
+        <h1>Convertí una imagen en un cuadro con profundidad</h1>
+        <p>Cada color pasa a ser una lámina separada. Funciona mejor con ilustraciones de colores planos.</p>
+        <p>Arrastrala acá, pegala con Ctrl + V o elegila de tu computadora. No se sube a ningún lado.</p>
+        <div><label class="boton primario" for="archivo">Elegir imagen</label><button type="button" id="ejemplo">Probar con un ejemplo</button></div>
+      </div>
+    </div>
+    <div class="vista-pie">
+      <span id="ayuda-zona" role="status"></span>
+      <label class="solo3d">Separar láminas <input type="range" id="exagerar" min="1" max="10" value="1"><output id="exagerar-v">×1</output></label>
+    </div>
+    <dl id="datos"></dl>
+  </section>
+
+  <aside id="panel" aria-label="Ajustes">
+    <details open>
+      <summary>Láminas <span id="cuantas"></span></summary>
+      <div class="dupla">
+        <label>Colores <select data-p="n" data-num><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>10</option></select></label>
+        <label>Orden <select data-p="orden"><option value="oscuros">Oscuros adelante</option><option value="claros">Claros adelante</option><option value="centro">El centro adelante</option></select></label>
+      </div>
+      <div class="linea"><label class="tilde"><input type="checkbox" data-p="soloMios"> Usar sólo los que tengo</label><button type="button" class="enlace" id="mis">Mis filamentos</button></div>
+      <p class="nota">La primera es la de más adelante.<span id="nota-marco"> Lo que pongas delante del marco se sale por encima.</span></p>
+      <ol id="laminas"></ol>
+      <div class="botones"><button type="button" id="agregar">+ Lámina vacía</button><button type="button" id="deshacer-zona" disabled>Deshacer zona</button></div>
+      <p class="nota">“Traer zona” pasa partes del dibujo a esa lámina: activalo y tocá la imagen. Sirve cuando el fondo y la figura tienen el mismo color.</p>
+    </details>
+    <details open>
+      <summary>Marco y medidas</summary>
+      <label>Marco <select data-p="modo"><option value="paspartu">Paspartú: el dibujo puede salirse</option><option value="caja">Caja: todo adentro de un marco</option><option value="sin">Sin marco</option></select></label>
+      <div class="dupla">
+        <label><span class="eje x">X</span> Ancho (mm) <input type="number" data-p="ancho" min="60" max="350" step="1"></label>
+        <label><span class="eje y">Y</span> Alto (mm) <input type="number" data-p="alto" min="60" max="350" step="1"></label>
+      </div>
+      <div class="dupla">
+        <label id="campo-marco">Ancho del marco (mm) <input type="number" data-p="marco" min="6" max="40" step="1"></label>
+        <label class="tilde" id="campo-colgar"><input type="checkbox" data-p="colgar"> Agujero para colgar</label>
+      </div>
+      <div id="color-caja"></div>
+    </details>
+    <details open>
+      <summary>Profundidad</summary>
+      <label class="des">Aire entre láminas <output></output><input type="range" data-p="aire" data-u=" mm" min="0" max="10" step="0.2"></label>
+      <label class="des">Espesor de cada lámina <output></output><input type="range" data-p="lamina" data-u=" mm" min="0.8" max="3" step="0.2"></label>
+      <label class="des">Vuelo sobre el separador <output></output><input type="range" data-p="vuelo" data-u=" mm" min="0.5" max="6" step="0.5"></label>
+      <label class="des">Asomar cada lámina <output></output><input type="range" data-p="escalon" data-u=" mm" min="0" max="5" step="0.5"></label>
+      <p class="nota">Más aire es más sombra y más efecto al moverse. “Asomar” deja un reborde del color de atrás alrededor de cada forma.</p>
+    </details>
+    <details>
+      <summary>Encuadre e imagen</summary>
+      <label class="des">Zoom <output></output><input type="range" data-p="zoom" data-u="×" min="0.6" max="3" step="0.01"></label>
+      <label class="des">Posición horizontal <output></output><input type="range" data-p="x" data-u=" %" min="0" max="100"></label>
+      <label class="des">Posición vertical <output></output><input type="range" data-p="y" data-u=" %" min="0" max="100"></label>
+      <label class="des">Brillo <output></output><input type="range" data-p="brillo" min="-100" max="100"></label>
+      <label class="des">Contraste <output></output><input type="range" data-p="contraste" min="-80" max="100"></label>
+      <label class="des">Saturación <output></output><input type="range" data-p="saturacion" min="-100" max="100"></label>
+      <label>Relleno de zonas transparentes <input type="color" data-p="fondoHex"></label>
+    </details>
+    <details>
+      <summary>Recorte e impresión</summary>
+      <label class="des">Suavizar contornos <output></output><input type="range" data-p="suave" data-u=" mm" min="0" max="5" step="0.5"></label>
+      <label class="des">Pieza más chica <output></output><input type="range" data-p="pieza" data-u=" mm" min="1" max="15" step="0.5"></label>
+      <label class="tilde"><input type="checkbox" data-p="pernos"> Pernos para encastrar las piezas</label>
+      <label>Impresora <select data-p="impresora" id="impresora"></select></label>
+      <div class="dupla">
+        <label>Altura de capa <select data-p="h" data-num><option value="0.2">0,20 mm</option><option value="0.16">0,16 mm</option><option value="0.12">0,12 mm</option></select></label>
+        <label>Resolución <select data-p="celda" data-num><option value="0.4">Borrador · 0,4 mm</option><option value="0.25">Normal · 0,25 mm</option><option value="0.15">Alta · 0,15 mm</option></select></label>
+      </div>
+    </details>
+    <footer>
+      <div id="alertas"></div>
+      <button type="button" id="exportar" class="primario" disabled>Exportar 3MF para Bambu Studio</button>
+      <button type="button" id="exportar-stl" disabled>STL por lámina + guía</button>
+      <p class="nota">Cada lámina sale en su propia cama y en un solo color, boca abajo y sin soportes: no hace falta AMS ni hay purga.</p>
+    </footer>
+  </aside>
+</main>
+<script type="module" src="js/imagen/cuadros.js"></script>
+</body>
+</html>

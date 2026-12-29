@@ -1,0 +1,6 @@
+salida/
+__pycache__/
+referencias/*.stl
+blender/fuentes/
+blender/*.stl
+*.blend1

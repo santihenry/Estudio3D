@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+<!-- Imagen provisoria de la portada -->
+<rect width="800" height="500" fill="#24364b"/>
+<g stroke="#0a1420" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+<rect x="240" y="66" width="320" height="380" rx="6" fill="#0a1420"/>
+<rect x="240" y="52" width="320" height="380" rx="6" fill="#ffffff"/>
+<clipPath id="v"><rect x="280" y="92" width="240" height="300"/></clipPath>
+<g clip-path="url(#v)"><rect x="280" y="92" width="240" height="300" fill="#0fa3dc"/>
+<circle cx="440" cy="180" r="44" fill="#ffffff"/>
+<path d="M250 330L340 210L410 290L470 230L560 330V420H250Z" fill="#c9d6e3"/>
+<path d="M250 372Q340 290 420 340T560 330V420H250Z" fill="#4db556"/></g>
+<rect x="280" y="92" width="240" height="300" fill="none"/>
+<path d="M300 408L352 250L404 408Z" fill="#0a1420" opacity=".35" stroke="none" transform="translate(14 14)"/>
+<path d="M352 210L392 284H374L414 348H392L438 420H266L312 348H290L330 284H312Z" fill="#e0252f"/>
+</g>
+</svg>
