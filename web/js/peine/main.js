@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import Module from '../../lib/manifold/manifold.js';
 import { crearVista, barraDeVista } from '../taller/vista.js';
 import { campoNombre, nombreLimpio } from '../nombre.js';
-import { CAMPOS, normalizar } from './params.js';
+import { CAMPOS, acostada, normalizar, separada } from './params.js';
 import { PATRONES } from './patrones.js';
-import { acomodar, afinado, conCanal, crearTaller, lengua, medidas, pideSoportes, sobreVidrio, tramos, util, variantes } from './peine.js';
+import { acomodar, afinado, conCanal, crearTaller, lengua, medidas, nervios, partes, pideSoportes, sobreVidrio, tramos, util } from './peine.js';
+import { armarPecera } from './pecera.js';
 import { proyecto3mf, repartirEnCamas } from './exportar.js';
 import { armarZip, stl } from '../imagen/exportar.js';
 
@@ -55,7 +56,9 @@ const matBorde = new THREE.LineBasicMaterial({ color: 0xa9e6fa, transparent: tru
 
 const vista = crearVista({ renderer, lienzo, distancia: 420 });
 vista.camara().position.set(-190, -330, 200);
-barraDeVista(lienzo, vista, (que) => { if (que === 'encuadrar') vista.encuadrar(cosas, 1.25); });
+barraDeVista(lienzo, vista, (que) => { if (que === 'encuadrar') encuadrar(); });
+/** La pecera completa se encuadra entera; en las otras vistas manda el peine. */
+function encuadrar() { if (modo === 'completa') vista.encuadrar(fondo, 1.5); else vista.encuadrar(cosas, 1.25); }
 new ResizeObserver(() => vista.ajustar()).observe(lienzo);
 vista.ajustar();
 renderer.setAnimationLoop(() => vista.dibujar(escena));
@@ -68,16 +71,16 @@ function vaciar(grupo) {
 function pintarVista() {
   vaciar(cosas); vaciar(fondo);
   if (!actual) return;
-  const { r, t, tipos } = actual, cama = modo === 'cama', m = acomodar(r, p);
+  const { tipos } = actual, cama = modo === 'cama', acomodadas = [];
   const formas = tipos.flatMap((v) => {
-    const { vert, tri } = cama ? acomodar(v.r, p) : v.r, g = new THREE.BufferGeometry();
+    const a = cama ? acomodar(v.r, p, v.parte) : v.r, { vert, tri } = a, g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(vert, 3));
     g.setIndex(new THREE.BufferAttribute(tri, 1));
+    acomodadas.push(...Array(v.n).fill(a));
     return Array(v.n).fill({ g, lineas: tri.length < 240000 ? new THREE.EdgesGeometry(g, 32) : null });
   });
   material.color.set(p.color);
-  const lugares = cama ? repartirEnCamas(t.n, m.ancho, m.fondo, imp())
-    : Array.from({ length: t.n }, (_, i) => ({ x: (i - (t.n - 1) / 2) * (t.largo + p.juego), y: 0 }));
+  const lugares = cama ? repartirEnCamas(acomodadas, imp()) : tipos.flatMap((v) => v.xs.map((x) => ({ x, y: 0 })));
   for (const [i, l] of lugares.entries()) {
     const { g, lineas } = formas[i], o = new THREE.Mesh(g, material);
     if (lineas) o.add(new THREE.LineSegments(lineas, matLinea));
@@ -99,6 +102,8 @@ function pintarVista() {
       q.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
       fondo.add(new THREE.LineSegments(q, new THREE.LineBasicMaterial({ color: 0x55708d })));
     }
+  } else if (modo === 'completa') {
+    fondo.add(armarPecera(p));
   } else if (sobreVidrio(p)) {
     const baja = (conCanal(p) ? Math.max(p.frente, p.dorso) : 0) + Math.max(25, p.alto * 0.5);
     const caja = new THREE.BoxGeometry(p.largo + 30, p.vidrio, baja);
@@ -111,19 +116,32 @@ function pintarVista() {
 function avisos() {
   const l = [], mal = (t) => l.push([t, true]), ojo = (t) => l.push([t, false]);
   if (error) { mal(error); return l; }
-  const { r, t } = actual, m = medidas(p), i = imp(), a = acomodar(r, p), parado = p.orientacion === 'parado';
+  const { r, t } = actual, m = medidas(p), i = imp(), a = acomodar(r, p, actual.tipos[0].parte), parado = !acostada(p);
   if (r.sueltas) mal('Hay pedazos sueltos: bajá el tamaño del hueco o subí el material entre huecos.');
   if (!r.huecos) mal('No entra ningún hueco: achicalos o achicá el marco.');
   if (t.enCama > util(i) + 0.01) mal(`${t.n > 1 ? 'Cada parte' : 'El peine'} mide ${num(t.enCama)} mm y en la ${i.nombre} entran ${util(i)}. Dividilo en más partes.`);
-  if (t.n > 1 && p.union === 'encastre' && !lengua(p).sale) ojo('No hay lugar para el encastre: subí el marco de los costados a 3 mm o más. Por ahora van a tope.');
-  if (a.fondo > i.fondo - 10) mal('Acostado no entra en la cama: ponelo parado.');
+  if (t.n > 1 && p.union !== 'tope' && !lengua(p).sale) {
+    ojo(lengua(p).fina ? 'Para esta unión hace falta más espesor de placa, menos luz entre partes o más marco a los costados. Por ahora van a tope.' : 'No hay lugar para la unión: subí el marco de los costados a 3 mm o más. Por ahora van a tope.');
+  }
+  if (a.fondo > i.fondo - 10) mal(separada(p) ? 'La rejilla no entra acostada en la cama: bajá el alto o hacelo en una sola pieza, parado.' : 'Acostado no entra en la cama: ponelo parado.');
   if (a.alto > i.alto) mal(`Parado mide ${num(a.alto)} mm y la impresora llega a ${i.alto}.`);
   if (p.barra * afinado(p) < 1.2) ojo('Las barras quedan de menos de 1,2 mm: se quiebran fácil.');
   const v = p.alto - m.ventana.z - m.ventana.sup;
-  if (['ranuras', 'inclinadas', 'ondas', 'zigzag'].includes(p.patron) && v / (p.travesanos + 1) > 80 && p.barra < 5) ojo('Las barras son largas y finas: sumá un travesaño de refuerzo.');
+  if (['ranuras', 'inclinadas', 'ondas', 'zigzag', 'arcos'].includes(p.patron) && v / (p.travesanos + 1) > 80 && p.barra < 5) ojo('Las barras son largas y finas: sumá un travesaño de refuerzo.');
   const puente = p.patron === 'horizontales' ? (t.largo - 2 * p.marcoLat) / (p.travesanos + 1) : p.patron === 'ladrillos' ? p.largoHueco : p.patron === 'cuadros' ? p.hueco : 0;
   if (parado && puente > 25) ojo(`Parado, cada hueco es un puente de ${num(puente, 0)} mm: ${p.patron === 'horizontales' ? 'sumá travesaños' : 'acortalos'} o imprimilo acostado.`);
-  if (pideSoportes(p)) ojo('En esta posición lleva soportes. El 3MF ya los trae activados.');
+  if (p.nervios) {
+    const hay = nervios(p, t.largo).length;
+    if (!m.nervio.sale) ojo('No hay dónde apoyar los contrafuertes: centrá la placa, afinala o ensanchá lo que apoya en el vidrio.');
+    else if (hay < p.nervios) ojo(`${hay ? `Entran sólo ${hay}` : 'No entran'} contrafuertes en cada parte: bajá la cantidad o el ancho.`);
+    if (hay && m.nervio.sale < p.nervioSale - 0.01) ojo(`Los contrafuertes salen ${num(m.nervio.sale)} mm: es lo que da el apoyo.`);
+  }
+  if (pideSoportes(p, t.n)) {
+    const g = lengua(p), porUnion = t.n > 1 && acostada(p) && g.aleta && g.sale, filo = p.union === 'machihembrada' ? 'el filo de la machihembrada' : 'la mitad de la solapada';
+    ojo((porUnion ? `Con la rejilla acostada, ${filo} queda en el aire y lleva soportes. La unión «Con encastre» no los necesita en la rejilla.`
+      : separada(p) ? 'El canal lleva soportes porque una pata baja más que la otra.' : 'En esta posición lleva soportes.')
+      + ' El 3MF ya los trae activados; si girás el STL, depende de cómo lo pongas.');
+  }
   return l;
 }
 
@@ -137,19 +155,20 @@ function mostrarTexto() {
   const { r, t } = actual, m = medidas(p), total = r.huecos * t.n, gramos = actual.tipos.reduce((s, v) => s + v.r.gramos * v.n, 0);
   $('#info').replaceChildren(
     el('b', { textContent: `${num(p.largo)} × ${num(m.prof)} × ${num(m.altoTotal)} mm` }), el('br'),
-    t.n > 1 ? `${t.n} partes de ${num(t.largo)} mm · ` : '', `${total} ${total === 1 ? 'hueco' : 'huecos'}`, el('br'),
+    separada(p) ? `Rejilla${t.n > 1 ? ` en ${t.n} partes` : ''} + canal${t.n > 1 ? ` en ${t.n + 1}` : ''} · ` : t.n > 1 ? `${t.n} partes de ${num(t.largo)} mm · ` : '', `${total} ${total === 1 ? 'hueco' : 'huecos'}`, el('br'),
     `Paso de agua ${num((r.area * t.n) / 100)} cm² (${num((100 * r.area) / r.ventana, 0)} % de la rejilla)`, el('br'),
     `Unos ${num(gramos, 0)} g de ${MATERIALES[p.material]}, macizo`,
+    ...(modo === 'completa' ? [el('br'), 'La pecera es de ejemplo: a medida están el peine y su hueco.'] : []),
   );
-  $('#btn-stl').textContent = t.n > 1 ? 'STL de cada parte' : 'STL';
-  $('#nota-pie').textContent = (t.n > 1 ? `El 3MF trae las ${t.n} partes ya acomodadas. ` : '')
-    + (conCanal(p) ? 'Imprimí primero la prueba de calce: son 15 mm de canal para ver si entra en tu vidrio.' : '');
+  $('#btn-stl').textContent = actual.tipos.length > 1 ? 'STL de cada parte' : 'STL';
+  $('#nota-pie').textContent = (actual.tipos.length > 1 ? `El 3MF trae las ${actual.tipos.reduce((s, v) => s + v.n, 0)} partes ya acomodadas. ` : '')
+    + (conCanal(p) ? 'Imprimí primero la prueba de calce: son 15 mm de canal para ver si entra en tu vidrio' + (separada(p) ? ', y un pedazo de placa para probar la guía.' : '.') : '');
 }
 
 function calcular() {
   try {
     const t = tramos(p, imp());
-    const tipos = variantes(t.n).map((v) => ({ ...v, r: taller.pieza(p, t.largo, v) }));
+    const tipos = partes(p, t).map((v) => ({ ...v, r: taller.pieza(p, v.largo, v) }));
     actual = { t, tipos, r: tipos[0].r }; error = null;
   } catch (e) { actual = null; error = e.message || String(e); }
   $('#cargando').classList.add('oculto');
@@ -254,7 +273,7 @@ function mostrarCampos() {
 }
 
 for (const b of document.querySelectorAll('[data-modo]')) {
-  b.onclick = () => { modo = b.dataset.modo; verModo(); pintarVista(); vista.encuadrar(cosas, 1.25); };
+  b.onclick = () => { modo = b.dataset.modo; verModo(); pintarVista(); mostrarTexto(); encuadrar(); };
 }
 const verModo = () => document.querySelectorAll('[data-modo]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.modo === modo));
 
@@ -291,17 +310,17 @@ const conErrores = (f) => async () => { try { await f(); } catch (e) { $('#aviso
 $('#btn-3mf').onclick = conErrores(async () => {
   if (!alDia()) return;
   bajar(await proyecto3mf({
-    titulo: nombre(), mallas: actual.tipos.flatMap((v) => Array(v.n).fill(acomodar(v.r, p))), impresora: imp(), material: p.material, hex: p.color,
-    soportes: pideSoportes(p), borde: p.orientacion === 'parado', miniatura: await miniatura(),
+    titulo: nombre(), mallas: actual.tipos.flatMap((v) => Array(v.n).fill({ ...acomodar(v.r, p, v.parte), nombre: separada(p) ? v.nombre : '' })), impresora: imp(), material: p.material, hex: p.color,
+    soportes: pideSoportes(p, actual.t.n), borde: !acostada(p) || separada(p), miniatura: await miniatura(),
   }), nombre() + '.3mf');
 });
 $('#btn-stl').onclick = conErrores(async () => {
   if (!alDia()) return;
   const { tipos } = actual, n = nombre();
   if (tipos.length === 1) return bajar(stl([acomodar(tipos[0].r, p)]), n + '.stl');
-  bajar(await armarZip(tipos.map((v) => ({ nombre: `${n}-${v.nombre}${v.n > 1 ? `-x${v.n}` : ''}.stl`, trozos: [stl([acomodar(v.r, p)])] }))), n + '.zip');
+  bajar(await armarZip(tipos.map((v) => ({ nombre: `${n}-${v.nombre}${v.n > 1 ? `-x${v.n}` : ''}.stl`, trozos: [stl([acomodar(v.r, p, v.parte)])] }))), n + '.zip');
 });
-$('#btn-prueba').onclick = conErrores(async () => bajar(stl([acomodar(taller.prueba(p), { ...p, orientacion: 'parado' })]), `prueba-calce-vidrio-${num(p.vidrio)}-holgura-${num(p.holgura, 2)}.stl`));
+$('#btn-prueba').onclick = conErrores(async () => bajar(stl([acomodar(taller.prueba(p), p, 'canal')]), `prueba-calce-vidrio-${num(p.vidrio)}-holgura-${num(p.holgura, 2)}.stl`));
 $('#btn-png').onclick = conErrores(async () => bajar(await aBlob(foto()), nombre() + '.png'));
 $('#btn-reset').onclick = () => {
   if (!confirm('¿Volver a las medidas de arranque? Los diseños guardados no se tocan.')) return;
@@ -330,7 +349,7 @@ $('#btn-guardar').onclick = () => {
   verLista();
 };
 
-const encuadrarLuego = () => setTimeout(() => vista.encuadrar(cosas, 1.25), 60);
+const encuadrarLuego = () => setTimeout(encuadrar, 60);
 
 verModo(); verLista(); mostrarCampos(); calcular();
-vista.encuadrar(cosas, 1.25);
+encuadrar();

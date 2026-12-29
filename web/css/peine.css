@@ -11,7 +11,8 @@
 .patrones canvas { aspect-ratio: 4 / 3; }
 .modos { position: absolute; left: 16px; top: 14px; z-index: 2; display: flex; }
 .modos button { border-radius: 0; }
-.modos button:first-child { border-radius: 6px 0 0 6px; border-right: 0; }
+.modos button:not(:last-child) { border-right: 0; }
+.modos button:first-child { border-radius: 6px 0 0 6px; }
 .modos button:last-child { border-radius: 0 6px 6px 0; }
 .modos button[aria-pressed=true] { background: var(--accion); border-color: var(--accion); color: var(--sobre-accion); font-weight: 600; }
 #avisos { top: 60px; }

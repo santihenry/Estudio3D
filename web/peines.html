@@ -27,7 +27,7 @@
 <main id="app">
   <section id="lienzo" aria-label="Vista 3D">
     <div class="modos" role="group" aria-label="Qué se muestra">
-      <button type="button" data-modo="pecera">En la pecera</button><button type="button" data-modo="cama">En la cama</button>
+      <button type="button" data-modo="pecera">En la pecera</button><button type="button" data-modo="completa">Pecera completa</button><button type="button" data-modo="cama">En la cama</button>
     </div>
     <div id="avisos" role="status"></div>
     <div id="info"></div>
@@ -46,6 +46,7 @@
       <div data-campos="rejilla"></div>
     </details>
     <details><summary>Marco</summary><div data-campos="marco"></div></details>
+    <details><summary>Contrafuertes</summary><div data-campos="refuerzo"></div></details>
     <details><summary>Impresión</summary>
       <label class="campo"><span>Impresora</span><select id="impresora"></select></label>
       <div class="dos">

@@ -31,32 +31,35 @@ function configProyecto(base, { hex, h, soportes, borde }) {
   return c;
 }
 
-/** Reparte n piezas en filas a lo largo de la cama; lo que sobra va a otra cama. */
-export function repartirEnCamas(n, ancho, fondo, imp, aire = 12) {
-  const porCama = Math.max(1, Math.floor((imp.fondo - 10 + aire) / (fondo + aire)));
-  const camas = Math.ceil(n / porCama), cols = Math.ceil(Math.sqrt(camas));
-  return Array.from({ length: n }, (_, i) => {
-    const cama = Math.floor(i / porCama), fila = i % porCama, enEsta = Math.min(porCama, n - cama * porCama);
-    return {
-      cama: cama + 1,
-      // Bambu Studio acomoda las camas en una grilla, con un quinto de cama de aire
-      x: imp.ancho / 2 + (cama % cols) * imp.ancho * 1.2,
-      y: imp.fondo / 2 - Math.floor(cama / cols) * imp.fondo * 1.2 + (fila - (enEsta - 1) / 2) * (fondo + aire),
-    };
+/** Reparte piezas, cada una con su `fondo`, en filas a lo largo de la cama; lo que sobra va a otra cama. */
+export function repartirEnCamas(piezas, imp, aire = 12) {
+  const usado = [], filas = piezas.map(({ fondo }) => {
+    let c = usado.length - 1;
+    if (c < 0 || usado[c] + aire + fondo > imp.fondo - 10 + 1e-6) { usado.push(-aire); c++; }
+    const y = usado[c] + aire + fondo / 2;
+    usado[c] += aire + fondo;
+    return { c, y };
   });
+  const cols = Math.ceil(Math.sqrt(usado.length));
+  return filas.map(({ c, y }) => ({
+    cama: c + 1,
+    // Bambu Studio acomoda las camas en una grilla, con un quinto de cama de aire
+    x: imp.ancho / 2 + (c % cols) * imp.ancho * 1.2,
+    y: imp.fondo / 2 - Math.floor(c / cols) * imp.fondo * 1.2 + y - usado[c] / 2,
+  }));
 }
 
 /**
  * Proyecto con una o varias piezas de un solo filamento.
- * @param mallas [{vert, tri, ancho, fondo}] ya acomodadas: centradas y apoyadas en z = 0
+ * @param mallas [{vert, tri, ancho, fondo, nombre?}] ya acomodadas: centradas y apoyadas en z = 0
  */
 export function proyecto3mf({ titulo, mallas, impresora, material, hex, h = 0.2, soportes, borde, miniatura }) {
-  const n = mallas.length, lugares = repartirEnCamas(n, mallas[0].ancho, mallas[0].fondo, impresora);
+  const n = mallas.length, lugares = repartirEnCamas(mallas, impresora);
   return escribir3mf({
     titulo, impresora, miniatura, mallas,
     config: configProyecto(impresora.config[material], { hex: hex.toUpperCase(), h, soportes, borde }),
     objetos: lugares.map((l, i) => {
-      const nombre = n > 1 ? `${titulo} ${i + 1} de ${n}` : titulo;
+      const nombre = mallas[i].nombre ? `${titulo} ${mallas[i].nombre}` : n > 1 ? `${titulo} ${i + 1} de ${n}` : titulo;
       return { id: n + 1 + i, nombre, ...l, partes: [{ malla: i + 1, nombre, bobina: 1 }] };
     }),
   });

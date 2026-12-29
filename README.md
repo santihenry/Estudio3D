@@ -30,7 +30,7 @@ Necesita internet para bajar three.js y las tipografías.
 web/js/sitio.js      lista de herramientas: arma la barra y la portada
 web/js/taller/       chopps y parches (comparten módulos)
 web/js/imagen/       ImageForge, Posavasos, Cuadros y Vectorizar (comparten módulos)
-web/js/peine/        Peines: ajustes, patrones, geometría y su 3MF
+web/js/peine/        Peines: ajustes, patrones, geometría, pecera de ejemplo y su 3MF
 web/lib/manifold/    Manifold, para unir y restar sólidos (lo usa Peines)
 web/css/sitio.css    tema oscuro, barra, botones, panel de ajustes (a la izquierda) y portada
 web/css/taller.css   chopps, parches y peines (que suma peine.css)
