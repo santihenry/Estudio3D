@@ -3,19 +3,16 @@
 Todas las herramientas de RYHEN 3D en una sola web. Es un sitio estático: sin
 build, sin cuentas, y todo se procesa en el navegador.
 
-| Página | Qué hace | Viene de |
-|---|---|---|
-| `index.html` | Portada | |
-| `chopps.html` | Funda símil camiseta para vaso de acero | `Custom3D/Cust3D` |
-| `parches.html` | Texto en relieve sobre una base | `Custom3D/Cust3D` |
-| `imageforge.html` | Imagen a relieve de color por capas | `Hueforge` |
-| `posavasos.html` | Dibujo plano en disco con aro y texto | `Hueforge` |
-| `cuadros.html` | Ilustración en láminas separadas, con sombra y profundidad | Hecha acá |
-| `vectorizar.html` | Limpia una imagen y la pasa a SVG de formas rellenas, o a PNG en alta | Hecha acá |
-| `peines.html` | Rejilla a medida para el rebosadero de una pecera, en U, en L o plana | Hecha acá |
-
-Cust3D y Hueforge quedaron reemplazados por este proyecto. El historial de Cust3D está
-en su repo de GitHub; Hueforge no tenía git.
+| Página | Qué hace |
+|---|---|
+| `index.html` | Portada |
+| `chopps.html` | Funda símil camiseta para vaso de acero |
+| `parches.html` | Texto en relieve sobre una base |
+| `imageforge.html` | Imagen a relieve de color por capas |
+| `posavasos.html` | Dibujo plano en disco con aro y texto |
+| `cuadros.html` | Ilustración en láminas separadas, con sombra y profundidad |
+| `vectorizar.html` | Limpia una imagen y la pasa a SVG de formas rellenas, o a PNG en alta |
+| `peines.html` | Rejilla a medida para el rebosadero de una pecera, en U, en L o plana |
 
 ## Cómo levantarla
 
@@ -23,9 +20,8 @@ en su repo de GitHub; Hueforge no tenía git.
 python web/servidor.py
 ```
 
-y entrar a `http://localhost:5173`. Es a propósito el mismo puerto que usaba
-Cust3D: el navegador guarda los diseños por dirección, así que los chopps y
-parches guardados aparecen solos. No se pueden tener las dos abiertas a la vez.
+y entrar a `http://localhost:5173`. Conviene no cambiar el puerto: el
+navegador guarda los diseños por dirección, y con otro no aparecen los guardados.
 Necesita internet para bajar three.js y las tipografías.
 
 ## Archivos
@@ -41,7 +37,7 @@ web/css/taller.css   chopps, parches y peines (que suma peine.css)
 web/css/imagen.css   ImageForge, Posavasos, Cuadros y Vectorizar
 web/datos/           colores y perfiles de Bambu Studio
 blender/             generador del chopp en Blender, con un preset de ejemplo y el .max original
-docs/cust3d/         README y notas de Cust3D: el porqué de las decisiones y las trampas conocidas
+docs/cust3d/         notas viejas de Chopps y Parches: el porqué de las decisiones y las trampas conocidas
 referencias/         fotos de las asas (el STL grande no va a git, queda sólo en la PC)
 ```
 
