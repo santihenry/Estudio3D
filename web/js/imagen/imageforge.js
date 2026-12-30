@@ -2,6 +2,7 @@ import {
   $, $$, h, fmt, todos, mios, aviso, descargar, pedir, recalculador, candidatos, elegirFilamento, guardarCobertura, porId, nombreFil,
   enlazar, llenarImpresoras, unificar, gramos, Imagen, entradaDeImagen, Pantalla, IMPRESORAS, guardarLocal, leerLocal, hexDeLineal, conBoton, retomar, habilitar, leerProyecto,
 } from './comun.js';
+import { escribible } from '../valor.js';
 import { ubicar } from './exportar.js';
 import { autoguardado } from './guardado.js';
 import { PALETAS, repartirCapas, resolverPaleta } from './paletas.js';
@@ -100,7 +101,8 @@ function mostrar() {
   const n = u.pila.reduce((s, f) => s + f.capas, 0);
   const des = $('#capas');
   des.max = n; des.value = hasta ?? n;
-  $('#capas-v').textContent = `${des.value} de ${n}`;
+  capasEscritas.ver();
+  $('#capas-n').textContent = `de ${n}`;
 
   const cols = columnasRelieve(u.pila, u.zBase, u.h), g = gramos(u.cls, cols, u.pila.length, u.celda);
   // La lista muestra la última bobina arriba, como en la pieza
@@ -127,11 +129,13 @@ function mostrar() {
   imagen.lista.then(anotar);
 }
 
-$('#capas').oninput = (e) => {
+const verHasta = (v) => {
   if (!ultimo) return;
-  hasta = +e.target.value >= +e.target.max ? null : +e.target.value;
+  hasta = v >= +$('#capas').max ? null : v;
   mostrar();
 };
+const capasEscritas = escribible($('#capas'), $('#capas-v'), { poner: verHasta });
+$('#capas').oninput = (e) => verHasta(+e.target.value);
 
 // ---------------------------------------------------------------- pila
 

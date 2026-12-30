@@ -244,6 +244,11 @@ export function pdfInstructivo(P, foto) {
   const notas = [];
   if (P.asa) notas.push("El asa se imprime a la vez que el cuerpo: sale con las mismas franjas."
     + (asaCuelga(P) ? " Si usás el STL, activá los soportes para el brazo de abajo." : ""));
+  if (P.verticales.activas) {
+    notas.push(P.verticales.aparte
+      ? "Las bandas verticales son piezas aparte: imprimilas acostadas, de su color, y pegalas en el calado."
+      : "Las bandas verticales de otro color no salen cambiando por capas: usá el 3MF con AMS, o hacelas como pieza aparte.");
+  }
   const otras = calcasDeOtroColor(P, tramos);
   if (otras) {
     notas.push(`Hay ${otras} ${otras === 1 ? "escudo o texto" : "escudos o textos"} de otro color que su franja. `

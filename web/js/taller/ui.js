@@ -1,8 +1,10 @@
 import {
   ESQUEMA, PALETAS, MODELOS, ROLES, NOMBRE_ROL,
-  leer, escribir, bandaNueva, alturaTotal, marcarCalado, marcarPatron, clonar, aplicarModelo,
+  leer, escribir, bandaNueva, alturaTotal, marcarCalado, marcarPatron, marcarVerticales, clonar, aplicarModelo,
   diametrosBanda, ponerDiametro,
 } from "./params.js";
+import { valorEscrito } from "../valor.js";
+import { aires, emparejar, planTiras, radioMedio, repartir } from "./tiras.js";
 import { marcarPliegues } from "./pliegues.js";
 import { leerEscudo, miniatura } from "./escudos.js";
 import { PATRONES, dibujarPatron } from "./patrones.js";
@@ -12,10 +14,12 @@ import {
   porGrupos, cargar, listo, nuevaCalcaTexto, nuevaCalcaSVG, limpiarCache,
 } from "./calcas.js";
 
-function fmt(v, step) {
-  const d = step >= 1 ? 0 : String(step).split(".")[1].length;
-  return Number(v).toFixed(d);
-}
+const REPARTOS = {
+  parejas: { nombre: "Parejas en toda la vuelta" },
+  grupos: { nombre: "En grupos" },
+  mano: { nombre: "Una por una" },
+};
+const mm = (v) => (Math.round(v * 10) / 10).toLocaleString("es-AR");
 
 function el(tag, clase, texto) {
   const n = document.createElement(tag);
@@ -24,8 +28,11 @@ function el(tag, clase, texto) {
   return n;
 }
 
-export function crearUI(P, cb) {
+export function crearUI(P, avisar) {
   const refs = [];
+  // textos que dependen de cualquier medida: se repasan con cada cambio
+  const notas = [];
+  const cb = (que) => { avisar(que); notas.forEach((f) => f()); };
 
   // ---------------------------------------------------- controles generales
   const cont = document.getElementById("controles");
@@ -80,6 +87,67 @@ export function crearUI(P, cb) {
       });
       caja.append(btn, arch, nom);
       refs.push(pinta);
+      return caja;
+    }
+
+    if (c.t === "aire") {
+      const p = el("p", "ayuda");
+      const ver = () => {
+        const v = P.verticales, plan = v.activas && planTiras(P);
+        const l = plan ? aires(plan.piezas, plan.R) : [];
+        if (l.length < 2) { p.textContent = ""; return; }
+        const min = Math.min(...l), max = Math.max(...l);
+        p.textContent = min < 0 ? `No entran: se pisan ${mm(-min)} mm. La vuelta mide ${mm(2 * Math.PI * plan.R)} mm.`
+          : max - min < 0.1 ? `Quedan ${mm(min)} mm entre banda y banda.`
+            : `Entre banda y banda quedan de ${mm(min)} a ${mm(max)} mm.`;
+      };
+      ver();
+      refs.push(ver);
+      notas.push(ver);
+      return p;
+    }
+
+    if (c.t === "tiras") {
+      const caja = el("div", "campo"), filas = el("div"), acc = el("div", "botones");
+      const lista = () => P.verticales.lista;
+      let pies = [];
+      const verPies = () => { const l = aires(repartir(P.verticales, radioMedio(P)), radioMedio(P)); pies.forEach((f) => f(l)); };
+      const pintar = () => {
+        // recién elegida arranca con lo que se veía, para retocar desde ahí
+        if (P.verticales.activas && P.verticales.reparto === "mano" && !lista().length) lista().push({ ang: 180, ancho: P.verticales.ancho });
+        pies = [];
+        filas.replaceChildren(...lista().map((t, i) => {
+          const f = el("div", "banda"), cab = el("div", "tira-cab"), nom = el("strong", null, `Banda ${i + 1}`), pie = el("span", "ayuda");
+          pies.push((l) => { pie.textContent = lista().length < 2 ? "" : l[i] < 0 ? `se pisa ${mm(-l[i])} mm con la que sigue` : `${mm(l[i])} mm hasta la que sigue`; });
+          const ac = el("div", "banda-acciones");
+          ac.append(
+            boton("⧉", `Duplicar la banda ${i + 1} al lado`, () => {
+              const paso = ((t.ancho + 4) / radioMedio(P)) * (180 / Math.PI);
+              lista().splice(i + 1, 0, { ang: Math.round(((t.ang + paso) % 360) * 100) / 100, ancho: t.ancho });
+              pintar(); cb("geo");
+            }),
+            boton("✕", `Borrar la banda ${i + 1}`, () => { if (lista().length > 1) { lista().splice(i, 1); pintar(); cb("geo"); } }),
+          );
+          cab.append(nom, pie, ac);
+          const uno = (nombre, k, min, max, step, u) => deslizador({ n: nombre, min, max, step, u, leer: () => t[k], poner: (v) => { t[k] = v; cb("geo"); } }).nodo;
+          f.append(cab, uno("Posición, desde el asa", "ang", 0, 360, 0.5, "°"), uno("Ancho", "ancho", 2, 60, 0.1, "mm"));
+          return f;
+        }));
+        verPies();
+      };
+      acc.append(boton("Agregar banda", "La pone en el lugar más libre", () => {
+        const l = lista(), R = radioMedio(P), a = aires(l, R), i = a.indexOf(Math.max(...a)), t = l[i];
+        const ang = l.length < 2 ? t.ang + 180 : t.ang + ((t.ancho / 2 + a[i] / 2) / R) * (180 / Math.PI);
+        l.push({ ang: Math.round((ang % 360) * 100) / 100, ancho: t.ancho });
+        pintar(); cb("geo");
+      }), boton("Emparejar", "Deja el mismo espacio entre todas, sin tocar los anchos", () => {
+        emparejar(lista(), radioMedio(P));
+        pintar(); cb("geo");
+      }));
+      caja.append(filas, acc);
+      pintar();
+      refs.push(pintar);
+      notas.push(verPies);
       return caja;
     }
 
@@ -194,6 +262,7 @@ export function crearUI(P, cb) {
       inp.checked = !!leer(P, c.k);
       inp.addEventListener("change", () => {
         escribir(P, c.k, inp.checked);
+        if (c.k === "verticales.activas") marcarVerticales(P);
         refs.forEach((f) => f());
         cb("geo");
       });
@@ -207,6 +276,8 @@ export function crearUI(P, cb) {
       lab.appendChild(el("span", null, c.n));
       const sel = document.createElement("select");
       const ops = { patrones: PATRONES, motivos: MOTIVOS, modos: MODOS, asas: ASAS,
+        repartos: REPARTOS,
+        roles: Object.fromEntries(ROLES.map((r) => [r, { nombre: NOMBRE_ROL[r] }])),
         patronesAsa: { general: { nombre: "El general" }, bandas: { nombre: "El de cada banda" }, ...PATRONES } }[c.opciones] || {};
       for (const [k, v] of Object.entries(ops)) {
         const o = document.createElement("option");
@@ -216,6 +287,11 @@ export function crearUI(P, cb) {
       }
       sel.value = leer(P, c.k);
       sel.addEventListener("change", () => {
+        // a mano se arranca con lo que se veía, para retocar desde ahí
+        if (c.k === "verticales.reparto" && sel.value === "mano" && !P.verticales.lista.length) {
+          const plan = planTiras(P);
+          P.verticales.lista = (plan ? plan.piezas : []).map((q) => ({ ang: Math.round(q.ang * 100) / 100, ancho: q.ancho }));
+        }
         escribir(P, c.k, sel.value);
         // un escudo se lee en relieve; atravesando la pared se perdería
         if (c.k === "calado.motivo" && sel.value === "escudos" && P.calado.modo === "calado") {
@@ -231,32 +307,30 @@ export function crearUI(P, cb) {
       return lab;
     }
 
-    const lab = el("label", "campo");
-    const cab = el("span");
-    cab.appendChild(el("span", null, c.n));
-    const em = el("em");
-    cab.appendChild(em);
-    lab.appendChild(cab);
-
-    const inp = document.createElement("input");
-    inp.type = "range";
-    inp.min = c.min; inp.max = c.max; inp.step = c.step;
-    const pinta = () => {
-      em.textContent = fmt(leer(P, c.k), c.step) + (c.u ? " " + c.u : "");
-    };
-    inp.value = leer(P, c.k);
-    pinta();
-    inp.addEventListener("input", () => {
-      escribir(P, c.k, parseFloat(inp.value));
-      pinta();
+    const d = deslizador({ ...c, leer: () => leer(P, c.k), poner: (v) => {
+      escribir(P, c.k, v);
       if (c.k === "pliegues.prof") marcarPliegues(P);
       if (c.k === "alturaTotal" || c.k === "pliegues.prof") pintarBandas();
       verDiametros();
       cb("geo");
-    });
-    lab.appendChild(inp);
-    refs.push(() => { inp.value = leer(P, c.k); pinta(); });
-    return lab;
+    } });
+    refs.push(d.ver);
+    return d.nodo;
+  }
+
+  /** Deslizador con su valor, que también se escribe. */
+  function deslizador(c) {
+    const nodo = el("div", "campo"), cab = el("span"), inp = document.createElement("input");
+    inp.type = "range";
+    inp.min = c.min; inp.max = c.max; inp.step = c.step;
+    inp.setAttribute("aria-label", c.n);
+    const valor = valorEscrito({ ...c, nombre: c.n, poner: (v) => { c.poner(v); inp.value = v; } });
+    inp.addEventListener("input", () => { c.poner(parseFloat(inp.value)); valor.ver(); });
+    cab.append(el("span", null, c.n), valor.nodo);
+    nodo.append(cab, inp);
+    const ver = () => { inp.value = c.leer(); valor.ver(); };
+    ver();
+    return { nodo, ver };
   }
 
   // ---------------------------------------------------- editor de bandas
@@ -615,22 +689,10 @@ export function crearUI(P, cb) {
     g2.appendChild(arco);
     caja.appendChild(g2);
 
-    const lab = el("label", "campo");
-    const cab = el("span");
-    cab.appendChild(el("span", null, "Posición alrededor"));
-    const em = el("em", null, c.angulo + "°");
-    cab.appendChild(em);
-    lab.appendChild(cab);
-    const ang = document.createElement("input");
-    ang.type = "range";
-    ang.min = 0; ang.max = 360; ang.step = 1;
-    ang.value = c.angulo;
-    ang.addEventListener("input", () => {
-      c.angulo = parseFloat(ang.value);
-      em.textContent = c.angulo + "°";
-      cb("geo");
-    });
-    lab.appendChild(ang);
+    const lab = deslizador({
+      n: "Posición alrededor", min: 0, max: 360, step: 1, u: "°",
+      leer: () => c.angulo, poner: (v) => { c.angulo = v; cb("geo"); },
+    }).nodo;
     lab.style.marginTop = "8px";
     lab.style.marginBottom = "0";
     caja.appendChild(lab);

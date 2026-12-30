@@ -7,6 +7,7 @@ import { TessellateModifier } from "three/addons/modifiers/TessellateModifier.js
 import { construirParche, normalizar } from "./parche.js";
 import { precargar, recuperarPropias, POR_DEFECTO } from "./fuentes.js";
 import { alturaTotal, tramoBanda } from "./params.js";
+import { valorEscrito } from "../valor.js";
 
 const CLAVE_PARCHE = "chopp.parche.v1";
 const CLAVE = "chopp.pruebaParche";
@@ -151,8 +152,8 @@ export function crearPrueba({ escena, P, cuerpo }) {
     $("parche-angulo").value = estado.angulo;
     $("parche-z").max = alto;
     $("parche-z").value = z;
-    $("val-parche-angulo").textContent = estado.angulo + "°";
-    $("val-parche-z").textContent = Math.round(z) + " mm";
+    valorAngulo.ver();
+    valorZ.ver();
     $("parche-ajustes").hidden = !estado.ver || !planas;
   }
 
@@ -169,6 +170,12 @@ export function crearPrueba({ escena, P, cuerpo }) {
     if (estado.ver) leer(); else ubicar();
   });
   $("parche-modo").addEventListener("change", (e) => { estado.modo = e.target.value; pedir(); });
+  const valorAngulo = valorEscrito({ min: 0, max: 360, step: 1, u: "°", nombre: "Posición alrededor",
+    leer: () => estado.angulo, poner: (v) => { estado.angulo = v; pedir(); } });
+  const valorZ = valorEscrito({ min: 0, max: () => Math.round(alturaTotal(P)), step: 1, u: "mm", nombre: "Altura",
+    leer: () => estado.z ?? centroDeEntrada(), poner: (v) => { estado.z = v; pedir(); } });
+  $("val-parche-angulo").replaceWith(valorAngulo.nodo);
+  $("val-parche-z").replaceWith(valorZ.nodo);
   $("parche-angulo").addEventListener("input", (e) => { estado.angulo = +e.target.value; pedir(); });
   $("parche-z").addEventListener("input", (e) => { estado.z = +e.target.value; pedir(); });
   // con Parches abierto en otra pestaña, se actualiza solo

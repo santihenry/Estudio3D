@@ -6,6 +6,7 @@ import { hexDeLineal, linealDeHex } from './color.js';
 import { Visor } from './visor.js';
 import { recuperar } from './guardado.js';
 import { campoNombre, nombreLimpio } from '../nombre.js';
+import { escribible } from '../valor.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -158,15 +159,23 @@ export function elegirFilamento({ actual = null, soloMarcar = false } = {}) {
 
 /** Une [data-p="clave"] con estado.clave. Devuelve una función que refresca. */
 export function enlazar(raiz, estado, alCambiar) {
-  const campos = $$('[data-p]', raiz);
+  const campos = $$('[data-p]', raiz), escritos = new Map();
   const mostrar = (el) => {
     const v = estado[el.dataset.p];
     if (el.type === 'checkbox') el.checked = !!v;
     else if (document.activeElement !== el || el.type !== 'number') el.value = v;
-    const sal = el.parentElement.querySelector('output');
-    if (sal) sal.textContent = fmt(v) + (el.dataset.u || '');
+    escritos.get(el)?.ver();
   };
   for (const el of campos) {
+    const texto = el.type === 'range' && el.parentElement.querySelector('output'), clave = el.dataset.p;
+    if (texto) {
+      escritos.set(el, escribible(el, texto, { u: el.dataset.u, leer: () => estado[clave], poner: (v) => {
+        if (estado[clave] === v) return;
+        estado[clave] = v;
+        mostrar(el);
+        alCambiar(clave);
+      } }));
+    }
     const leer = (final) => {
       const k = el.dataset.p;
       let v = el.type === 'checkbox' ? el.checked : el.value;
@@ -295,10 +304,11 @@ export class Pantalla {
     this.visor = null;
     this.alPedir3d = null;
     for (const b of $$('[data-modo]', raiz)) b.onclick = () => this.cambiar(b.dataset.modo);
-    $('#exagerar', raiz).oninput = (e) => {
-      $('#exagerar-v', raiz).textContent = '×' + e.target.value;
-      this.visor?.exagerar(+e.target.value);
-    };
+    const rango = $('#exagerar', raiz);
+    this.exagerado = +rango.value;
+    const poner = (v) => { this.exagerado = v; this.visor?.exagerar(v); };
+    const escrito = escribible(rango, $('#exagerar-v', raiz), { u: '×', leer: () => this.exagerado, poner: (v) => { rango.value = v; poner(v); } });
+    rango.oninput = () => { poner(+rango.value); escrito.ver(); };
     this.cambiar('2d');
   }
 
@@ -317,7 +327,7 @@ export class Pantalla {
     if (modo === '3d' && !this.visor) {
       try {
         this.visor = this.crearVisor($('#caja3d', this.raiz));
-        this.visor.exagerar(+$('#exagerar', this.raiz).value);
+        this.visor.exagerar(this.exagerado);
       } catch (e) { console.error(e); aviso('Este navegador no pudo abrir la vista 3D (WebGL). La vista 2D y la exportación andan igual.', 'error'); }
     }
     this.pintar();

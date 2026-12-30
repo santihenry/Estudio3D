@@ -8,6 +8,7 @@ import {
 } from "./fuentes.js";
 import { FORMAS, porDefecto, normalizar, renglonNuevo, construirParche } from "./parche.js";
 import { armarZip } from "./zip.js";
+import { valorEscrito } from "../valor.js";
 import { campoNombre, nombreLimpio } from "../nombre.js";
 import { armar3mf, miniatura, selectorImpresora } from "../imagen/tresmf.js";
 
@@ -278,26 +279,22 @@ function campo(c) {
     return lab;
   }
 
-  const em = el("em");
-  cab.appendChild(em);
-  lab.appendChild(cab);
+  const nodo = el("div", "campo");
   const inp = document.createElement("input");
   inp.type = "range";
   inp.min = c.min; inp.max = c.max; inp.step = c.step;
-  const pinta = () => {
-    const d = c.step >= 1 ? 0 : String(c.step).split(".")[1].length;
-    em.textContent = Number(P[c.k]).toFixed(d) + (c.u ? " " + c.u : "");
-  };
+  inp.setAttribute("aria-label", c.n);
+  const valor = valorEscrito({ ...c, nombre: c.n, leer: () => P[c.k], poner: (v) => { P[c.k] = v; inp.value = v; pedir(); } });
+  cab.appendChild(valor.nodo);
   inp.value = P[c.k];
-  pinta();
   inp.addEventListener("input", () => {
     P[c.k] = parseFloat(inp.value);
-    pinta();
+    valor.ver();
     pedir();
   });
-  lab.appendChild(inp);
-  refs.push(() => { inp.value = P[c.k]; pinta(); });
-  return lab;
+  nodo.append(cab, inp);
+  refs.push(() => { inp.value = P[c.k]; valor.ver(); });
+  return nodo;
 }
 
 const cont = document.getElementById("controles");

@@ -9,6 +9,10 @@ kbd { background: var(--campo); border: 1px solid var(--borde); border-radius: 3
 .campo { display: block; margin-bottom: 14px; }
 .campo > span { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; font-size: 14px; }
 .campo em { font-style: normal; color: var(--suave); font-variant-numeric: tabular-nums; }
+.campo > span { align-items: center; }
+.tira-cab { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; }
+.tira-cab .ayuda { flex: 1; margin: 0; }
+.banda > .campo:last-child { margin-bottom: 2px; }
 .campo input[type=range] { display: block; width: 100%; margin: 0; }
 .campo-check { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; cursor: pointer; }
 #panel button.chico { padding: 6px 10px; font-size: 13px; }

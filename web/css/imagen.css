@@ -40,8 +40,9 @@ button.icono:hover:not(:disabled) { background: var(--linea); }
 .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
 .linea { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 #panel .tilde, .tilde { display: flex; align-items: center; gap: 8px; }
-.des input { width: 100%; display: block; margin: 4px 0 0; }
-.des output { float: right; color: var(--suave); font-variant-numeric: tabular-nums; }
+.des input { width: 100%; display: block; clear: both; margin: 0; }
+.des .valor, .s-lado .valor { float: right; margin-bottom: 5px; }
+.s-lado label input[type=range] { clear: both; margin-top: 0; }
 .nota { margin: 0; font-size: 13px; color: var(--suave); }
 .eje { font-weight: 700; } .eje.x { color: var(--x); } .eje.y { color: var(--y); } .eje.z { color: var(--z); }
 

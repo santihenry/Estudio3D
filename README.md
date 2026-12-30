@@ -84,6 +84,8 @@ trabajo de ImageForge, Posavasos, Cuadros y Vectorizar, con su imagen, en Indexe
   `node pruebas/laminar-cuadro.mjs salida` hace lo mismo con Cuadros
   y `node pruebas/laminar-peine.mjs salida` con Peines.
 - El logo sale de `Tarjeta/V2/final/1_ejes_perfil.svg`, el mismo de Instagram.
+- Chopps, bandas verticales: `tiras.js` cala el cuerpo con Manifold. Vienen apagadas;
+  aparte salen acostadas en otra cama del 3MF, o en su propio STL.
 - Chopps, probar un parche: `prueba-parche.js` lee el último de Parches. Está fuera
   del grupo del vaso a propósito, para que no entre en ninguna descarga.
 - ImageForge, paletas: están en `web/js/imagen/paletas.js`, de oscuro a claro y con

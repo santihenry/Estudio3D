@@ -17,7 +17,10 @@ import {
   conSiluetas,
   POR_DEFECTO,
 } from "./calcas.js";
+import { valorEscrito } from "../valor.js";
 import { crearUI } from "./ui.js";
+import { acostar, crearTiras, pielTiras, planTiras, tirasAparte } from "./tiras.js";
+import { cajasDeCalcas } from "./calcas.js";
 import { crearPrueba } from "./prueba-parche.js";
 import { crearMedidas, cm } from "./medidas.js";
 import { tramosDeColor, pdfInstructivo } from "./instructivo.js";
@@ -233,6 +236,63 @@ function reconstruirCalcas() {
   return tris;
 }
 
+// ------------------------------------------------- bandas verticales
+
+// el motor de sólidos pesa medio mega: se baja recién cuando se usan
+let tiras = null, bajandoTiras = null, falloTiras = "";
+function cargarTiras() {
+  bajandoTiras ||= import("../../lib/manifold/manifold.js").then(async ({ default: Modulo }) => {
+    const wasm = await Modulo();
+    wasm.setup();
+    tiras = crearTiras(wasm);
+    falloTiras = "";
+  }).catch((e) => { bajandoTiras = null; throw e; });
+  return bajandoTiras;
+}
+
+/** De malla suelta a geometría, con el color por altura que usa el cuerpo. */
+function aGeometria({ vert, tri, normal }) {
+  const g = new THREE.BufferGeometry(), n = vert.length / 3, uv = new Float32Array(2 * n);
+  const z0 = P.chaflanBase, span = Math.max(0.001, alturaTotal(P) - P.chaflanTope - z0);
+  for (let i = 0; i < n; i++) uv[2 * i + 1] = Math.min(1, Math.max(0, (vert[3 * i + 2] - z0) / span));
+  g.setAttribute("position", new THREE.BufferAttribute(vert, 3));
+  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  g.setIndex(new THREE.BufferAttribute(tri, 1));
+  if (normal) g.setAttribute("normal", new THREE.BufferAttribute(normal, 3));
+  return g;
+}
+
+/** El mismo cuerpo, o un tramo, con los huecos abiertos. */
+function calarTiras(geo, plan) {
+  const r = tiras.calar(deGeometria(geo), P, plan);
+  geo.dispose();
+  return aGeometria(r);
+}
+const deGeometria = (geo) => ({ vert: geo.attributes.position.array, tri: Uint32Array.from(geo.index.array) });
+
+/** Las mallas de las tiras, cada una en su lugar. */
+function mallasTiras(plan, muestras) {
+  if (!plan.siguen) return tiras.tiras(P, plan);
+  const piel = construirCuerpo(pielTiras(P), muestras);
+  try { return tiras.tiras(P, plan, deGeometria(piel)); } finally { piel.dispose(); }
+}
+
+/** Las mismas, acostadas para imprimir. */
+function tirasAcostadas(plan, muestras) {
+  return mallasTiras(plan, muestras).map((m, i) => acostar(m, plan.piezas[i]));
+}
+
+/** Las tiras puestas en el vaso, una geometría por cada una. */
+const tirasPuestas = (plan, muestras) => mallasTiras(plan, muestras).map(aGeometria);
+
+/** El plan, sólo si hay algo para calar y el motor ya está. */
+async function planListo() {
+  const plan = planTiras(P);
+  if (!plan || !plan.piezas.length) return null;
+  await cargarTiras();
+  return plan;
+}
+
 function reconstruir() {
   const t0 = performance.now();
   limpiar();
@@ -241,7 +301,22 @@ function reconstruir() {
   let tris = 0;
   let hayAsa = true;
   try {
-    const gc = construirCuerpo(P);
+    let gc = construirCuerpo(P);
+    const plan = planTiras(P);
+    falloTiras = "";
+    if (plan && plan.piezas.length) {
+      if (tiras) {
+        try {
+          gc = calarTiras(gc, plan);
+          for (const g of tirasPuestas(plan)) {
+            grupo.add(new THREE.Mesh(g, matsRol[P.verticales.rol]));
+            tris += g.index.count / 3;
+          }
+        } catch (e) { console.error(e); falloTiras = e.message; }
+      } else {
+        cargarTiras().then(() => pedir("geo"), (e) => { falloTiras = e.message; mostrarAvisos(revisar(P, true)); });
+      }
+    }
     mallaCuerpo = new THREE.Mesh(gc, material);
     grupo.add(mallaCuerpo);
     tris += gc.index.count / 3;
@@ -448,6 +523,30 @@ function revisar(P, hayAsa) {
     if (P.calado.modo === "calado" && P.calado.motivo !== "imagen" && P.calado.separacion < 2) {
       avisos.push(`Entre agujeros quedan ${P.calado.separacion} mm: la pared puede `
         + "salir frágil. Conviene 2 mm o más.");
+    }
+  }
+
+  const vert = planTiras(P);
+  if (vert) {
+    const v = P.verticales;
+    if (falloTiras) avisos.push("No se pudieron hacer las bandas verticales: " + falloTiras);
+    if (vert.corta) avisos.push("Las bandas verticales no entran: separá más Desde y Hasta.");
+    else {
+      if (vert.pared < 1.2) {
+        avisos.push(`El calado de las bandas verticales deja ${Math.max(0, vert.pared).toFixed(1)} mm de pared: `
+          + "bajá la profundidad o el ancho, o agrandá el cuerpo.");
+      }
+      if (vert.aire < 0) avisos.push(`Las bandas verticales se pisan ${(-vert.aire).toFixed(1)} mm: bajá la cantidad o el ancho.`);
+      else if (vert.aire - (v.aparte ? 2 * v.luz : 0) < 0.8) avisos.push("Entre dos bandas verticales queda una pared muy fina: separalas un poco más.");
+      if (vert.bajoAsa) avisos.push(`${vert.bajoAsa === 1 ? "Una banda vertical cae" : `${vert.bajoAsa} bandas verticales caen`} bajo el asa y no se ${vert.bajoAsa === 1 ? "pone" : "ponen"}. ${v.reparto === "mano" ? "Cambiale la posición" : "Probá con Giro o con Una por una"}.`);
+      if (v.aparte && vert.grueso < 1.2) avisos.push(`Las bandas verticales quedan de ${vert.grueso.toFixed(1)} mm de espesor: son muy finas para manipularlas.`);
+      if (cajasDeCalcas(P.calcas).some((c) => c.z + c.hz > vert.z0 && c.z - c.hz < vert.arriba
+        && vert.piezas.some((q) => Math.abs(Math.atan2(Math.sin(q.rad - c.ang), Math.cos(q.rad - c.ang))) * vert.R < c.hx + q.ancho / 2))) {
+        avisos.push("Hay un escudo o texto encima de una banda vertical: movelo, o puede quedar tapado.");
+      }
+      if (!v.pliegues && P.pliegues.prof > 0 && P.bandas.some((b, i) => { const t = tramoBanda(P, i); return b.pliegues && t.z0 < vert.arriba && t.z1 > vert.z0; })) {
+        avisos.push("Las bandas verticales cruzan los pliegues de tela, que las pueden tapar: tildá Con los pliegues de la tela, o hacelas sobresalir más.");
+      }
     }
   }
 
@@ -678,10 +777,16 @@ function descargar(blob, nombre) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-function exportarSTL() {
+async function exportarSTL() {
+  let plan;
+  try { plan = await planListo(); } catch (e) { window.alert("No se pudieron hacer las bandas verticales: " + e.message); return; }
+  const aparte = plan && tirasAparte(P);
   const g = new THREE.Group();
   const m = new THREE.MeshStandardMaterial();
   const partes = [construirCuerpo(P, P.muestrasExport)];
+  if (plan) partes[0] = calarTiras(partes[0], plan);
+  // impresas con el vaso llenan justo su hueco: el slicer las funde
+  if (plan && !aparte) partes.push(...tirasPuestas(plan, P.muestrasExport));
   if (P.asa) {
     const ga = construirAsa(P, P.muestrasExport);
     if (ga) partes.push(ga);
@@ -693,7 +798,12 @@ function exportarSTL() {
   for (const p of partes) g.add(new THREE.Mesh(p, m));
   g.updateMatrixWorld(true);
   const datos = new STLExporter().parse(g, { binary: true });
-  descargar(new Blob([datos], { type: "model/stl" }), nombreArchivo(".stl"));
+  if (aparte) {
+    descargar(armarZip([
+      { nombre: nombreArchivo(".stl"), datos: new Uint8Array(datos.buffer, datos.byteOffset, datos.byteLength) },
+      ...stlTiras(plan, ""),
+    ]), nombreArchivo("-con-bandas.zip"));
+  } else descargar(new Blob([datos], { type: "model/stl" }), nombreArchivo(".stl"));
   partes.forEach((p) => p.dispose());
   const guia = conInstructivo();
   // un rato después: dos descargas pegadas hay navegadores que las cortan
@@ -779,20 +889,40 @@ function stlDe(geo) {
   return new Uint8Array(dv.buffer.slice(dv.byteOffset, dv.byteOffset + dv.byteLength));
 }
 
+/** Las bandas verticales acostadas, listas para imprimir. Si son iguales va una, con la cantidad en el nombre. */
+function stlTiras(plan, cola) {
+  const todas = tirasAcostadas(plan, P.muestrasExport);
+  return (plan.iguales ? todas.slice(0, 1) : todas).map((m, i) => {
+    const geo = aGeometria(m), datos = stlDe(geo);
+    geo.dispose();
+    return { nombre: `banda-vertical-${plan.iguales ? `x${todas.length}` : dosDigitos(plan.piezas[i].n)}${cola}.stl`, datos };
+  });
+}
+
 function dosDigitos(n) {
   return String(n).padStart(2, "0");
 }
 
-function armarPaquete() {
+async function armarPaquete() {
+  const plan = await planListo();
   const m = P.muestrasExport;
   const archivos = [];
 
   const piezas = construirPorBanda(P, m);
   piezas.forEach((p, i) => {
+    if (plan) p.geo = calarTiras(p.geo, plan);
     const nombre = `cuerpo-${dosDigitos(i + 1)}-${p.rol}.stl`;
     archivos.push({ nombre, datos: stlDe(p.geo) });
     p.geo.dispose();
   });
+
+  if (plan && tirasAparte(P)) archivos.push(...stlTiras(plan, `-${P.verticales.rol}`));
+  else if (plan) {
+    tirasPuestas(plan, m).forEach((geo, i) => {
+      archivos.push({ nombre: `banda-vertical-${dosDigitos(plan.piezas[i].n)}-${P.verticales.rol}.stl`, datos: stlDe(geo) });
+      geo.dispose();
+    });
+  }
 
   if (P.asa) {
     const ga = construirAsa(P, m);
@@ -835,12 +965,18 @@ async function exportar3MF() {
   btn.disabled = true;
   btn.textContent = "Armando el 3MF…";
   await new Promise((r) => setTimeout(r, 30));   // que se vea el cartel
-  const piezas = [];
+  const piezas = [], sueltas = [];
   try {
-    const m = P.muestrasExport;
+    const m = P.muestrasExport, plan = await planListo();
     construirPorBanda(P, m).forEach((p, i) => {
-      piezas.push({ nombre: `Cuerpo ${i + 1} (${p.rol})`, hex: P.colores[p.rol], geo: p.geo });
+      piezas.push({ nombre: `Cuerpo ${i + 1} (${p.rol})`, hex: P.colores[p.rol], geo: plan ? calarTiras(p.geo, plan) : p.geo });
     });
+    if (plan) {
+      const hex = P.colores[P.verticales.rol];
+      if (tirasAparte(P)) {
+        tirasAcostadas(plan, m).forEach((malla, i) => sueltas.push({ nombre: `Banda vertical ${plan.piezas[i].n}`, hex, ...malla }));
+      } else tirasPuestas(plan, m).forEach((geo, i) => piezas.push({ nombre: `Banda vertical ${plan.piezas[i].n}`, hex, geo }));
+    }
     // El asa, una sola pieza de un color: las franjas se le ponen en el laminador
     const asa = P.asa && construirAsa(P, m);
     if (asa) piezas.push({ nombre: "Asa", hex: P.colores.principal, geo: asa, tipo: "aparte" });
@@ -853,12 +989,13 @@ async function exportar3MF() {
     piezas.push({ nombre: "Hueco del vaso", hex: "#000000", geo: construirNegativo(P), tipo: "negativa" });
     const foto = await createImageBitmap(new Blob([fotoDelVaso().datos], { type: "image/jpeg" }));
     const r = await armar3mf({
-      titulo: "Chopp", piezas, h: P.capa, primera: P.primeraCapa, impresora: sel3mf.value,
+      titulo: "Chopp", piezas, sueltas, h: P.capa, primera: P.primeraCapa, impresora: sel3mf.value,
       soportes: asaCuelga(P) && P.asaSoportes,
       miniatura: await miniatura(foto),
     });
     descargar(r.blob, nombreArchivo(".3mf"));
     if (!r.entra) window.alert(`El chopp no entra en la cama de la ${r.impresora}.`);
+    if (!r.entranSueltas) window.alert(`Las bandas verticales no entran acostadas en la cama de la ${r.impresora}: hacelas más cortas.`);
   } catch (e) {
     console.error(e);
     window.alert("No se pudo armar el 3MF: " + e.message);
@@ -980,8 +1117,13 @@ document.getElementById("btn-reset").addEventListener("click", () => {
   pedir("geo");
 });
 
-document.getElementById("btn-zip").addEventListener("click", () => {
-  descargar(armarPaquete(), nombreArchivo("-por-color.zip"));
+document.getElementById("btn-zip").addEventListener("click", async () => {
+  try {
+    descargar(await armarPaquete(), nombreArchivo("-por-color.zip"));
+  } catch (e) {
+    console.error(e);
+    window.alert("No se pudo armar el ZIP: " + e.message);
+  }
 });
 
 document.getElementById("btn-png").addEventListener("click", async () => {
@@ -1216,12 +1358,17 @@ const inpME = document.getElementById("muestrasExport");
 const valME = document.getElementById("val-muestrasExport");
 function pintarCalidad() {
   inpME.value = P.muestrasExport;
-  valME.textContent = P.muestrasExport;
+  valorME.ver();
 }
+const valorME = valorEscrito({
+  min: 4, max: 12, step: 1, nombre: "Calidad de export",
+  leer: () => P.muestrasExport, poner: (v) => { P.muestrasExport = v; inpME.value = v; },
+});
+valME.replaceWith(valorME.nodo);
 pintarCalidad();
 inpME.addEventListener("input", () => {
   P.muestrasExport = parseInt(inpME.value, 10);
-  valME.textContent = P.muestrasExport;
+  valorME.ver();
 });
 
 document.getElementById("nota-export").innerHTML =

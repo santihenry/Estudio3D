@@ -53,6 +53,19 @@ export function porDefecto() {
     // arrugas de tela. Van en las bandas que tengan el tilde.
     pliegues: { prof: 0, cantidad: 15, variante: 1 },
 
+    // tiras a lo alto del vaso, impresas con él o para encastrar (tiras.js)
+    verticales: {
+      activas: false, aparte: true,
+      reparto: "parejas",    // parejas | grupos | mano
+      cantidad: 8, ancho: 20, giro: 0,
+      grupos: 4, porGrupo: 2, separacion: 6,
+      lista: [],             // a mano: [{ ang, ancho }], con 0° en el asa
+      desde: 30, hasta: 160, prof: 1.5, sale: 0.8,
+      pliegues: true, textura: false,   // lo que copian de la tela
+      luz: 0.15,             // por lado, entre la tira y su hueco
+      rol: "franja",
+    },
+
     // canaletas del cuello
     canas: 40,
     canasProf: 0.6,
@@ -276,6 +289,9 @@ export function aplicarModelo(P, m) {
 // --- esquema de controles ------------------------------------------------
 
 const conAsa = (P) => P.asa;
+const conVerticales = (P) => P.verticales.activas;
+const reparto = (r) => (P) => P.verticales.activas && P.verticales.reparto === r;
+const noMano = (P) => P.verticales.activas && P.verticales.reparto !== "mano";
 const conCalado = (P) => P.calado.motivo !== "ninguno";
 
 // `si` dice cuándo se muestra un control; sin `si`, siempre.
@@ -309,6 +325,33 @@ export const ESQUEMA = [
       { k: "pliegues.prof",     n: "Cuánto salen", t: "range", min: 0, max: 5,  step: 0.1, u: "mm" },
       { k: "pliegues.cantidad", n: "Cantidad",     t: "range", min: 6, max: 36, step: 3 },
       { k: "pliegues.variante", n: "Otra caída",   t: "range", min: 1, max: 40, step: 1 },
+    ],
+  },
+  {
+    titulo: "Bandas verticales",
+    ayuda: "Franjas a lo alto del vaso, que copian la tela que tienen debajo. Como pieza aparte, el cuerpo sale "
+      + "calado y cada banda se imprime acostada, en otra cama, para pegarla "
+      + "en su lugar.",
+    campos: [
+      { k: "verticales.activas",    n: "Con bandas verticales", t: "check" },
+      { k: "verticales.aparte",     n: "Pieza aparte, para encastrar", t: "check", si: conVerticales },
+      { k: "verticales.pliegues",   n: "Con los pliegues de la tela", t: "check", si: conVerticales },
+      { k: "verticales.textura",    n: "Con el patrón de la tela", t: "check", si: conVerticales },
+      { k: "verticales.prof",       n: "Profundidad del calado", t: "range", min: 0.6, max: 5, step: 0.1, u: "mm", si: conVerticales },
+      { k: "verticales.sale",       n: "Cuánto sobresale", t: "range", min: 0, max: 4, step: 0.1, u: "mm", si: conVerticales },
+      { k: "verticales.luz",        n: "Luz por lado", t: "range", min: 0, max: 0.5, step: 0.05, u: "mm", si: (P) => conVerticales(P) && P.verticales.aparte },
+      { k: "verticales.reparto",    n: "Cómo se reparten", t: "select", opciones: "repartos", si: conVerticales },
+      { k: "verticales.cantidad",   n: "Cantidad", t: "range", min: 1, max: 40, step: 1, si: reparto("parejas") },
+      { k: "verticales.grupos",     n: "Grupos en la vuelta", t: "range", min: 1, max: 16, step: 1, si: reparto("grupos") },
+      { k: "verticales.porGrupo",   n: "Bandas por grupo", t: "range", min: 1, max: 8, step: 1, si: reparto("grupos") },
+      { k: "verticales.separacion", n: "Separación en el grupo", t: "range", min: 0.5, max: 60, step: 0.1, u: "mm", si: (P) => reparto("grupos")(P) && P.verticales.porGrupo > 1 },
+      { k: "verticales.ancho",      n: "Ancho de cada una", t: "range", min: 2, max: 60, step: 0.1, u: "mm", si: noMano },
+      { k: "verticales.giro",       n: "Giro de todo el reparto", t: "range", min: -180, max: 180, step: 0.5, u: "°", si: noMano },
+      { k: "verticales.lista",      n: "Bandas", t: "tiras", si: reparto("mano") },
+      { k: "verticales.aire",       t: "aire", si: conVerticales },
+      { k: "verticales.desde",      n: "Desde", t: "range", min: 3, max: 277, step: 1, u: "mm", si: conVerticales },
+      { k: "verticales.hasta",      n: "Hasta", t: "range", min: 3, max: 277, step: 1, u: "mm", si: conVerticales },
+      { k: "verticales.rol",        n: "Color", t: "select", opciones: "roles", si: conVerticales },
     ],
   },
   {
@@ -445,6 +488,25 @@ export function marcarCalado(P) {
   (zocalo || P.bandas.reduce((a, b) => (b.alto > a.alto ? b : a))).calado = true;
 }
 
+/** Al prenderlas por primera vez, las reparte en la tela sin que caigan bajo el asa. */
+export function marcarVerticales(P) {
+  const v = P.verticales, base = porDefecto().verticales;
+  if (!v.activas || Object.keys(base).some((k) => k !== "activas" && JSON.stringify(v[k]) !== JSON.stringify(base[k]))) return;
+  // el tramo de tela más alto o, si no hay, la banda más alta
+  const zonas = [];
+  P.bandas.forEach((b, i) => {
+    const { z0, z1 } = tramoBanda(P, i), tela = !!(b.pliegues || b.tejido), previa = zonas[zonas.length - 1];
+    if (tela && previa && previa.tela) previa.z1 = z1;
+    else zonas.push({ z0, z1, tela });
+  });
+  const lista = zonas.some((q) => q.tela) ? zonas.filter((q) => q.tela) : zonas;
+  const { z0, z1 } = lista.reduce((a, b) => (b.z1 - b.z0 > a.z1 - a.z0 ? b : a));
+  v.desde = Math.max(3, Math.ceil(z0 + 8));
+  v.hasta = Math.floor(z1 - 8);
+  const R = Math.min(P.radioInf, P.radioSup);
+  if (P.asa) v.ancho = Math.max(6, Math.min(v.ancho, Math.floor(4 * ((Math.PI * R) / v.cantidad - P.asaChapa / 2 - 1.6)) / 2));
+}
+
 /** Al elegir el patrón general, que se vea en algún lado. */
 export function marcarPatron(P) {
   if (P.patron === "liso") return;
@@ -498,6 +560,13 @@ export function normalizar(P) {
   out.calado = Object.assign({}, base.calado, P.calado || {});
   if (!Array.isArray(out.calado.escudos)) out.calado.escudos = [];
   out.pliegues = Object.assign({}, base.pliegues, P.pliegues || {});
+  // las primeras bandas verticales iban siempre en grupos
+  const vert = P.verticales || {}, sinReparto = !vert.reparto;
+  out.verticales = Object.assign({}, base.verticales, sinReparto && !vert.activas ? {} : vert);
+  if (sinReparto && vert.activas) out.verticales.reparto = "grupos";
+  out.verticales.lista = (Array.isArray(vert.lista) ? vert.lista : [])
+    .filter((t) => t && Number.isFinite(t.ang) && t.ancho > 0).map(({ ang, ancho }) => ({ ang, ancho }));
+  if (!ROLES.includes(out.verticales.rol)) out.verticales.rol = base.verticales.rol;
   out.archivo = String(out.archivo || "");
   delete out.caladoPlan;   // sólo para Blender
   // las siluetas son sólo para Blender: acá se recalculan, y en el link pesarían

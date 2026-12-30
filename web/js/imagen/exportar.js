@@ -178,8 +178,9 @@ export async function proyectoCamas({ titulo, piezas, h, impresora, miniatura })
  * Donde dos se pisan gana la última. Las del mismo color comparten bobina.
  * @param piezas [{nombre, hex, vert, tri, tipo}]  tipo: 'negativa' ahueca a las demás
  *   y 'aparte' no cuenta para la torre: es el asa, que se pinta en el laminador
+ * @param sueltas [{nombre, hex, vert, tri, ancho, fondo}] piezas acostadas y centradas, que van en otra cama
  */
-export async function objeto3mf({ titulo, piezas, h, primera = 0.2, impresora, miniatura, soportes = false }) {
+export async function objeto3mf({ titulo, piezas, h, primera = 0.2, impresora, miniatura, soportes = false, sueltas = [] }) {
   const bobinas = [], caja = [Infinity, Infinity, -Infinity, -Infinity], tramos = [];
   let piso = Infinity;
   const cual = piezas.map((p) => {
@@ -200,14 +201,41 @@ export async function objeto3mf({ titulo, piezas, h, primera = 0.2, impresora, m
   const porCapa = coloresPorCapa(tramos), lugar = ubicar(impresora, ancho, alto, porCapa, h);
   // Si cada capa es de un solo color no hace falta torre: va centrado y sin ella
   if (porCapa < 2) Object.assign(lugar, { torre: false, x: impresora.ancho / 2, y: impresora.fondo / 2 });
+  const cualSuelta = sueltas.map(({ hex }) => {
+    const i = bobinas.findIndex((b) => b.hex === hex.toUpperCase());
+    return (i < 0 ? bobinas.push({ hex: hex.toUpperCase() }) - 1 : i) + 1;
+  });
   const config = configProyecto(impresora, bobinas, h, lugar, false, primera);
   // sólo desde la cama: apoyados en la pieza dejarían marca
   if (soportes) Object.assign(config, { enable_support: '1', support_type: 'tree(auto)', support_on_build_plate_only: '1' });
+  const total = piezas.length + sueltas.length, enCama = enFilas(sueltas, impresora);
   const blob = await escribir3mf({
-    titulo, mallas, impresora, miniatura, config,
-    objetos: [{ id: piezas.length + 1, nombre: titulo, x: lugar.x, y: lugar.y, cama: 1, partes: piezas.map((p, i) => ({ malla: i + 1, nombre: p.nombre, bobina: cual[i], tipo: p.tipo })) }],
+    titulo, mallas: [...mallas, ...sueltas], impresora, miniatura, config,
+    objetos: [{ id: total + 1, nombre: titulo, x: lugar.x, y: lugar.y, cama: 1, partes: piezas.map((p, i) => ({ malla: i + 1, nombre: p.nombre, bobina: cual[i], tipo: p.tipo })) },
+    ...sueltas.map((p, i) => ({ id: total + 2 + i, nombre: p.nombre, ...enCama[i], partes: [{ malla: piezas.length + 1 + i, nombre: p.nombre, bobina: cualSuelta[i] }] }))],
   });
-  return { blob, bobinas: bobinas.length, torre: lugar.torre, entra: ancho <= impresora.ancho && alto <= impresora.fondo };
+  return {
+    blob, bobinas: bobinas.length, torre: lugar.torre, entra: ancho <= impresora.ancho && alto <= impresora.fondo,
+    entranSueltas: sueltas.every((p) => p.ancho <= impresora.ancho - 10 && p.fondo <= impresora.fondo - 10),
+  };
+}
+
+/** Acomoda piezas en filas desde la cama 2 en adelante. */
+export function enFilas(piezas, { ancho, fondo }, aire = 6) {
+  if (!piezas.length) return [];
+  const A = Math.max(...piezas.map((p) => p.ancho)), F = Math.max(...piezas.map((p) => p.fondo));
+  const cols = Math.max(1, Math.floor((ancho - 10 + aire) / (A + aire))), filas = Math.max(1, Math.floor((fondo - 10 + aire) / (F + aire)));
+  const camas = 1 + Math.ceil(piezas.length / (cols * filas)), lado = Math.ceil(Math.sqrt(camas));
+  return piezas.map((_, i) => {
+    const c = 1 + Math.floor(i / (cols * filas)), k = i % (cols * filas), n = Math.min(cols * filas, piezas.length - (c - 1) * cols * filas);
+    const nc = Math.min(cols, n), nf = Math.ceil(n / cols);
+    return {
+      cama: c + 1,
+      // Bambu Studio acomoda las camas en una grilla, con un quinto de cama de aire
+      x: ancho / 2 + (c % lado) * ancho * 1.2 + ((k % cols) - (nc - 1) / 2) * (A + aire),
+      y: fondo / 2 - Math.floor(c / lado) * fondo * 1.2 + (Math.floor(k / cols) - (nf - 1) / 2) * (F + aire),
+    };
+  });
 }
 
 /** @param objetos [{id, nombre, x, y, cama, partes: [{malla, nombre, bobina}]}] */
@@ -234,8 +262,8 @@ function escribir3mf({ titulo, mallas, objetos, impresora, miniatura, config }) 
 <config>${objetos.map((o) => `<object id="${o.id}"><metadata key="name" value="${xml(o.nombre)}"/><metadata key="extruder" value="${o.partes[0].bobina}"/>${o.partes.map((p) => `
 <part id="${p.malla}" subtype="${p.tipo === 'negativa' ? 'negative_part' : 'normal_part'}"><metadata key="name" value="${xml(p.nombre)}"/><metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/><metadata key="extruder" value="${p.bobina}"/><mesh_stat edges_fixed="0" degenerate_facets="0" facets_removed="0" facets_reversed="0" backwards_edges="0"/></part>`).join('')}
 </object>`).join('\n')}
-${objetos.map((o) => `<plate><metadata key="plater_id" value="${o.cama}"/><metadata key="plater_name" value="${objetos.length > 1 ? xml(o.nombre) : ''}"/><metadata key="locked" value="false"/>${o.cama === 1 ? '<metadata key="thumbnail_file" value="Metadata/plate_1.png"/>' : ''}
-<model_instance><metadata key="object_id" value="${o.id}"/><metadata key="instance_id" value="0"/><metadata key="identify_id" value="${100 + o.cama}"/></model_instance></plate>`).join('\n')}</config>`;
+${[...new Set(objetos.map((o) => o.cama))].map((c) => [c, objetos.filter((o) => o.cama === c)]).map(([c, l]) => `<plate><metadata key="plater_id" value="${c}"/><metadata key="plater_name" value="${objetos.length > 1 ? xml(l[0].nombre) : ''}"/><metadata key="locked" value="false"/>${c === 1 ? '<metadata key="thumbnail_file" value="Metadata/plate_1.png"/>' : ''}
+${l.map((o) => `<model_instance><metadata key="object_id" value="${o.id}"/><metadata key="instance_id" value="0"/><metadata key="identify_id" value="${100 + objetos.indexOf(o) + 1}"/></model_instance>`).join('')}</plate>`).join('\n')}</config>`;
 
   const texto = (nombre, s) => ({ nombre, trozos: [enc.encode(s)] });
   return armarZip([

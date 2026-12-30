@@ -4,6 +4,7 @@
 import { $, $$, h, aviso } from './comun.js';
 import { hexDeLineal, linealDeByte, linealDeOklab, oklab } from './color.js';
 import { limpiar } from './motor.js';
+import { valorEscrito } from '../valor.js';
 
 const LADO = 1024; // resolución de la máscara: sobra para una boquilla
 const VUELTA = 360;
@@ -163,7 +164,10 @@ export function separar(foto, previa) {
     const ancho = vuelta(rango.hasta - rango.desde);
     sombra.style.background = `conic-gradient(from ${rango.desde}deg, transparent ${ancho}deg, #0d1622cc ${ancho}deg)`;
   }
-  const sat = h('input', { type: 'range', min: 0, max: 20, step: 0.5, value: rango.sat, oninput: (e) => { rango.sat = +e.target.value; aplicarColor(); } });
+  const APAGADOS = 'Ignorar los colores apagados';
+  const ponerSat = (v) => { rango.sat = v; sat.value = v; satEscrito.ver(); aplicarColor(); };
+  const sat = h('input', { type: 'range', min: 0, max: 20, step: 0.5, value: rango.sat, 'aria-label': APAGADOS, oninput: (e) => ponerSat(+e.target.value) });
+  const satEscrito = valorEscrito({ min: 0, max: 20, step: 0.5, nombre: APAGADOS, leer: () => rango.sat, poner: ponerSat });
   function tocarColor(x, y) {
     medirTonos();
     // El promedio de alrededor: un píxel solo puede ser ruido
@@ -179,13 +183,14 @@ export function separar(foto, previa) {
     const g = Math.round(vuelta((Math.atan2(b, a) * 180) / Math.PI));
     rango.desde = vuelta(g - 22); rango.hasta = vuelta(g + 22);
     rango.sat = Math.min(rango.sat, Math.max(0, Math.floor(c / 2)));
-    sat.value = rango.sat;
+    sat.value = rango.sat; satEscrito.ver();
     baseColor = null;
     ponerRueda(); aplicarColor();
   }
 
   // ------------------------------------------------ pincel
-  const tam = h('input', { type: 'range', min: 4, max: 200, step: 1, value: 40 });
+  const tam = h('input', { type: 'range', min: 4, max: 200, step: 1, value: 40, 'aria-label': 'Tamaño', oninput: () => tamEscrito.ver() });
+  const tamEscrito = valorEscrito({ min: 4, max: 200, step: 1, nombre: 'Tamaño', leer: () => +tam.value, poner: (v) => { tam.value = v; } });
   const punta = h('div.punta', { hidden: true });
   function trazo(x0, y0, x1, y1) {
     const r = tam.value / 2, n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / Math.max(1, r / 3)));
@@ -239,8 +244,8 @@ export function separar(foto, previa) {
         grupo('Qué hace', 'suma', [['1', '+ Sumar'], ['0', '− Sacar']]),
         h('div', { 'data-de': 'objeto' }, h('p', {}, 'Tocá un objeto y se marca entero. Tocá otros para sumarlos.'), estado, otra),
         h('div', { 'data-de': 'color' }, h('p', {}, 'Tocá un color en la imagen, o mové los dos puntos para elegir el rango de tonos.'), rueda,
-          h('label', {}, 'Ignorar los colores apagados', sat)),
-        h('div', { 'data-de': 'pincel' }, h('p', {}, 'Pintá para retocar lo que falte o sobre.'), h('label', {}, 'Tamaño', tam)),
+          h('label', {}, APAGADOS, satEscrito.nodo, sat)),
+        h('div', { 'data-de': 'pincel' }, h('p', {}, 'Pintá para retocar lo que falte o sobre.'), h('label', {}, 'Tamaño', tamEscrito.nodo, tam)),
         h('div.botones.par', {},
           boton('s-deshacer', 'Deshacer', () => ir(pasado, futuro), 'Ctrl + Z'), boton('s-rehacer', 'Rehacer', () => ir(futuro, pasado), 'Ctrl + Y'),
           boton('s-invertir', 'Invertir', () => { soltar(); anotar(); poner(mascara.map((v) => 1 - v)); }, 'Lo marcado pasa a ser fondo'),
